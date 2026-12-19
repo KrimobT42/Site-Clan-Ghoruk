@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trésorie Clan Ghoruk</title>
+<meta name="description" content="Trésorie du Clan Ghoruk : suivi de commandes, d'inventaire et de trésorerie, en style médiéval nordique avec parchemin et bronze. On inscrit les achats et ventes de chaque membre, on modifie prix et quantités des matières, on consulte des cartes illustrées d'armes et d'armures d'orichalque rangées par catégorie, et un graphique résume revenus et dépenses semaine par semaine.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+  /* Layout: bannière centrée sur fond de pierre sombre, panneaux de parchemin cerclés de bronze, bandeaux de fer pour les tableaux. */
+  :root {
+    color-scheme: dark;
+    --stone-0: #0d1012; --stone-1: #161a1d; --stone-2: #232a2e;
+    --bronze: #b48a45; --bronze-deep: #6e5224; --gold: #dcb76a;
+    --parchment: #eadfbf; --parchment-2: #e0d2a9; --parchment-line: #b9a373;
+    --ink: #2a2015; --ink-soft: #5f4e35;
+    --moss: #263a30; --wine: #3b2a3d; --steel: #26364a;
+    --ok-bg: #cbdcab; --ok-fg: #2d4a14;
+    --wait-bg: #efd08a; --wait-fg: #5a3c04;
+    --buy-bg: #b9d0de; --buy-fg: #1b3f58;
+    --cancel-bg: #e2aaa0; --cancel-fg: #6a1a13;
+    --pos: #2c5a20; --neg: #8c2a22;
+    --c-rev: #2f6b4f; --c-dep: #a2501f; --grid: #bba77a;
+    --focus: #2a6f96;
+    --font-body: "EB Garamond", Garamond, "Times New Roman", serif;
+    --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
+    --font-title: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { background: var(--stone-0); }
+  body {
+    background-color: var(--stone-0);
+    background-image:
+      radial-gradient(ellipse 120% 55% at 50% 0%, #27312f 0%, transparent 70%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.016) 0 1px, transparent 1px 7px);
+    color: var(--parchment);
+    font-family: var(--font-body); font-size: 17px; line-height: 1.5;
+  }
+  .wrap {
+    max-width: 1120px; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 22px 56px;
+  }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .tab:focus-visible, .foot a:focus-visible { outline-color: var(--gold); }
+
+  /* bannière */
+  .banner { text-align: center; padding-top: 6px; }
+  h1 {
+    font-family: var(--font-title); font-weight: 700; margin: 0;
+    font-size: clamp(1.7rem, 6.4vw, 2.8rem); letter-spacing: 0.04em; line-height: 1.15;
+    color: var(--gold); text-wrap: balance;
+    text-shadow: 0 2px 0 #000, 0 0 22px rgba(220,183,106,0.28);
+  }
+  .orn {
+    height: 18px; max-width: 320px; margin: 12px auto 10px;
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 18'><g fill='none' stroke='%23b48a45' stroke-width='1.5'><path d='M0 9H128M192 9H320'/><path d='M160 1L168 9L160 17L152 9Z'/><path d='M160 5L164 9L160 13L156 9Z' fill='%23b48a45'/><path d='M136 9L142 4M136 9L142 14M184 9L178 4M184 9L178 14'/></g></svg>") center / contain no-repeat;
+  }
+  .sub { color: #cdbf9a; font-style: italic; margin: 0; }
+
+  .tabs { display: flex; justify-content: center; gap: 10px; margin: 22px 0 24px; flex-wrap: wrap; }
+  .tab {
+    font-family: var(--font-display); font-weight: 600; font-size: 0.88rem;
+    letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+    padding: 11px 24px; border-radius: 2px;
+    color: var(--gold); border: 1px solid var(--bronze-deep);
+    background: linear-gradient(180deg, var(--stone-2), var(--stone-1));
+    box-shadow: inset 0 0 0 2px var(--stone-0), inset 0 0 0 3px var(--bronze-deep);
+  }
+  .tab[aria-selected="true"] {
+    color: var(--ink); border-color: #4a3512;
+    background: linear-gradient(180deg, #dcb96b, #a98238);
+    box-shadow: inset 0 0 0 2px rgba(255,236,185,0.4);
+  }
+
+  /* panneaux de parchemin */
+  .panel {
+    color: var(--ink); color-scheme: light;
+    background: linear-gradient(180deg, var(--parchment), var(--parchment-2));
+    border: 2px solid var(--bronze-deep); border-radius: 3px; padding: 24px 22px;
+    box-shadow: inset 0 0 0 4px var(--parchment), inset 0 0 0 5px var(--bronze), 0 8px 22px rgba(0,0,0,0.55);
+  }
+  .panel + .panel { margin-top: 22px; }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--parchment-line);
+  }
+  h2 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; text-wrap: balance; }
+
+  form.order { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field > label, .field > .lbl {
+    font-family: var(--font-display); font-size: 0.7rem; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft);
+  }
+  input[type="text"], input[type="date"], select {
+    font: inherit; color: var(--ink); background: #f4ecd2;
+    border: 1px solid #a8925c; border-radius: 2px; padding: 9px 10px; width: 100%; min-width: 0;
+  }
+  input::placeholder { color: #8a7650; }
+  option { background: #f4ecd2; color: var(--ink); }
+  input:disabled { opacity: 0.5; }
+  input[type="checkbox"] { accent-color: #8a6a2c; width: 16px; height: 16px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #a8925c; border-radius: 2px; overflow: hidden; }
+  .seg label {
+    text-align: center; padding: 9px 8px; cursor: pointer; background: #f4ecd2; color: var(--ink-soft);
+    font-family: var(--font-display); font-weight: 600; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label:has(input:checked) { background: linear-gradient(180deg, #d9b667, #a98238); color: var(--ink); }
+  .seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
+
+  .btn {
+    font-family: var(--font-display); font-weight: 700; font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase;
+    cursor: pointer; border-radius: 2px; padding: 11px 16px; color: var(--ink);
+    border: 1px solid #4a3512; background: linear-gradient(180deg, #d9b667, #a98238);
+    box-shadow: inset 0 0 0 1px rgba(255,236,185,0.45);
+  }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn.ghost { background: transparent; box-shadow: none; border-color: #7a6439; }
+  .btn.small { padding: 5px 10px; font-size: 0.7rem; }
+  .btn.danger { color: var(--neg); border-color: var(--neg); background: transparent; box-shadow: none; }
+  .msg { min-height: 1.4em; margin: 12px 0 0; color: var(--neg); font-size: 0.95rem; }
+  .msg.info { color: var(--ink-soft); }
+
+  .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .toolbar select { width: auto; min-width: 150px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-soft); }
+
+  /* tableaux */
+  .scroll { overflow-x: auto; border: 1px solid var(--bronze); border-radius: 2px; background: var(--parchment); }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: lining-nums tabular-nums; }
+  th, td { padding: 9px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--parchment-line); }
+  thead th {
+    background: var(--bandc); color: var(--gold); border-bottom: 2px solid var(--bronze);
+    font-family: var(--font-display); font-weight: 600; font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  #t-orders { --bandc: var(--moss); }
+  #t-tres, #t-weeks { --bandc: var(--wine); }
+  tbody tr:nth-child(even) td { background: rgba(120,95,40,0.10); }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; }
+  tfoot td { font-weight: 700; border-top: 2px solid var(--bronze-deep); background: var(--parchment-2); }
+  .empty { white-space: normal; color: var(--ink-soft); padding: 30px 16px; text-align: center; font-style: italic; }
+  .pill { display: inline-block; padding: 2px 11px; border-radius: 999px; font-size: 0.88rem; font-weight: 600; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .pill.wait { background: var(--wait-bg); color: var(--wait-fg); }
+  .pill.buy { background: var(--buy-bg); color: var(--buy-fg); }
+  .pill.cancel { background: var(--cancel-bg); color: var(--cancel-fg); }
+  select.state-select { width: auto; border: 0; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+  tbody tr.is-cancel td.num { color: var(--ink-soft); text-decoration: line-through; }
+  .example-tag { margin-left: 6px; font-size: 0.75rem; color: var(--ink-soft); border: 1px dashed var(--parchment-line); border-radius: 2px; padding: 0 5px; }
+  .acts { display: flex; gap: 6px; }
+
+  .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 16px; border: 1px solid var(--bronze); border-radius: 2px; overflow: hidden; background: rgba(255,255,255,0.18); }
+  .total { padding: 14px 16px; border-right: 1px solid var(--parchment-line); }
+  .total:last-child { border-right: 0; }
+  .total .k { font-family: var(--font-display); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+  .total .v { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+  .pos { color: var(--pos); } .neg { color: var(--neg); }
+  .note { color: var(--ink-soft); font-size: 0.95rem; font-style: italic; margin: 14px 0 0; }
+
+  .weeknav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .week-label { font-family: var(--font-display); font-weight: 700; font-size: 1rem; letter-spacing: 0.04em; margin: 0 6px; }
+  .tag {
+    display: inline-block; font-family: var(--font-display); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 2px; background: var(--stone-1); color: var(--gold); border: 1px solid var(--bronze-deep);
+    vertical-align: middle; margin-left: 8px;
+  }
+  .sub-h { font-family: var(--font-display); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; margin: 24px 0 10px; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin: 4px 0 8px; color: var(--ink-soft); font-size: 0.95rem; }
+  .legend .sw { display: inline-block; width: 13px; height: 13px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(42,32,21,0.45); }
+  .sw.rev { background: var(--c-rev); }
+  .sw.dep { background: var(--c-dep); }
+  .chart-scroll { overflow-x: auto; }
+  .chart-scroll svg { display: block; height: auto; margin: 0 auto; }
+  .chart-scroll .bar-rev { fill: var(--c-rev); stroke: rgba(42,32,21,0.5); stroke-width: 1; }
+  .chart-scroll .bar-dep { fill: var(--c-dep); stroke: rgba(42,32,21,0.5); stroke-width: 1; }
+  .chart-scroll .gridline { stroke: var(--grid); stroke-width: 1; stroke-dasharray: 3 4; }
+  .chart-scroll .axis-t { fill: var(--ink-soft); font: 13px var(--font-body); }
+  .chart-scroll .val-t { fill: var(--ink); font: 600 13px var(--font-body); font-variant-numeric: lining-nums tabular-nums; }
+  tbody tr.is-sel td { font-weight: 600; }
+  tbody tr.is-sel td:first-child { box-shadow: inset 4px 0 0 var(--bronze); }
+
+  /* inventaire */
+  .intro { text-align: center; color: #cdbf9a; font-style: italic; margin: 0 0 6px; }
+  #stock-msg, #eq-msg { color: #f0b3a8; text-align: center; margin: 0 0 12px; }
+  #stock-msg:empty, #eq-msg:empty { margin: 0; }
+  #stock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 22px; align-items: start; }
+  #stock-grid .panel + .panel { margin-top: 0; }
+  #stock-grid .panel-head { margin-bottom: 14px; }
+  .t-stock { --bandc: var(--steel); }
+  .t-stock th { white-space: normal; }
+  .t-stock td:first-child { white-space: normal; min-width: 150px; }
+  .t-stock th, .t-stock td { padding: 7px 8px; }
+  input.cell[type="text"] {
+    width: 92px; text-align: right; padding: 5px 8px; background: #f8efce; border: 1px solid #cdb97f; border-radius: 2px;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  input.cell[type="text"]:hover { border-color: #a8925c; }
+  input.cell[type="text"]:focus { background: #fffaf0; border-color: var(--focus); }
+  input.cell[type="text"][readonly] { background: transparent; border-color: transparent; }
+
+  /* équipement */
+  .eq-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0 22px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    font-family: var(--font-display); font-weight: 600; font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--gold); padding: 8px 14px; border-radius: 2px; border: 1px solid var(--bronze-deep);
+    background: linear-gradient(180deg, var(--stone-2), var(--stone-1));
+    box-shadow: inset 0 0 0 2px var(--stone-0), inset 0 0 0 3px var(--bronze-deep);
+  }
+  .chip svg { flex: none; }
+  .chip .n { font-family: var(--font-body); font-size: 0.82rem; font-weight: 600; letter-spacing: 0; background: var(--stone-0); color: #cdbf9a; border-radius: 999px; padding: 0 8px; }
+  .chip[aria-pressed="true"] { color: var(--ink); border-color: #4a3512; background: linear-gradient(180deg, #dcb96b, #a98238); box-shadow: inset 0 0 0 2px rgba(255,236,185,0.4); }
+  .chip[aria-pressed="true"] .n { background: rgba(42,32,21,0.85); color: var(--gold); }
+  .chip:focus-visible { outline-color: var(--gold); }
+  #eq-grid { display: flex; flex-direction: column; gap: 22px; }
+  #eq-grid .panel + .panel { margin-top: 0; }
+  .count { color: var(--ink-soft); font-style: italic; }
+  .eq-sub {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+    font-family: var(--font-display); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    margin: 24px 0 12px; padding-bottom: 6px; border-bottom: 1px dotted var(--parchment-line);
+  }
+  .panel-head + .eq-sub { margin-top: 4px; }
+  .eq-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 16px; }
+  .eq-card {
+    display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; color: var(--ink);
+    background: linear-gradient(180deg, #f4ecd2, #eadfbf); border: 1px solid var(--bronze-deep); border-radius: 2px;
+    box-shadow: inset 0 0 0 3px #f4ecd2, inset 0 0 0 4px var(--bronze), 0 3px 8px rgba(60,40,10,0.25);
+  }
+  .eq-img {
+    aspect-ratio: 200 / 220; max-width: 100%; border: 2px solid var(--bronze-deep);
+    background: radial-gradient(ellipse 80% 70% at 50% 55%, #f6edcf 0%, #e9dcb4 60%, #dccb99 100%);
+    box-shadow: inset 0 0 0 2px #f4ecd2, inset 0 0 0 3px var(--parchment-line);
+  }
+  .eq-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .eq-body { flex: 1; padding: 0 2px; display: flex; flex-direction: column; gap: 6px; }
+  .eq-crumb { margin: 0; font-family: var(--font-display); font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+  .eq-name { margin: 0; font-family: var(--font-display); font-size: 1.02rem; font-weight: 700; letter-spacing: 0.03em; color: var(--ink); text-wrap: balance; }
+  .eq-desc { margin: 0; font-style: italic; font-size: 0.98rem; line-height: 1.4; color: var(--ink-soft); }
+  .eq-price {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px;
+    border: 1px solid #a8925c; border-radius: 2px; background: #f8efce;
+    box-shadow: inset 0 0 0 2px #f8efce, inset 0 0 0 3px rgba(185,163,115,0.6);
+  }
+  .eq-price .plbl { font-family: var(--font-display); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+  .eq-price .pval { display: inline-flex; align-items: baseline; gap: 6px; }
+  .eq-price .unit { font-style: italic; font-size: 0.92rem; color: var(--ink-soft); }
+  .eq-price input.cell[type="text"] { width: 88px; }
+
+  .foot { text-align: center; margin-top: 30px; color: #a39772; font-style: italic; }
+  .foot .orn { margin-bottom: 12px; }
+  @media (prefers-reduced-motion: no-preference) { .tab, .btn { transition: filter 0.15s; } .btn:hover:not(:disabled), .tab:hover { filter: brightness(1.1); } }
+</style>
+<style>html,body{margin:0}</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="banner">
+    <h1>Trésorie Clan Ghoruk</h1>
+    <div class="orn" role="presentation"></div>  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-commandes" data-view="commandes" aria-selected="true">Commandes</button>
+    <button class="tab" role="tab" id="tab-inventaire" data-view="inventaire" aria-selected="false">Inventaire ressources</button>
+    <button class="tab" role="tab" id="tab-equipement" data-view="equipement" aria-selected="false">Équipement d'Orichalque</button>
+    <button class="tab" role="tab" id="tab-tresorerie" data-view="tresorerie" aria-selected="false">Trésorerie</button>
+  </div>
+
+  <section id="view-commandes">
+    <div class="panel" id="form-panel">
+      <div class="panel-head"><h2>Nouvelle commande</h2></div>
+      <form class="order" id="order-form" autocomplete="off">
+        <div class="field">
+          <label for="f-member">Membre</label>
+          <input type="text" id="f-member" list="member-list" placeholder="Nom du membre" required>
+          <datalist id="member-list"></datalist>
+        </div>
+        <div class="field">
+          <label for="f-product">Produit</label>
+          <input type="text" id="f-product" placeholder="Produit" required>
+        </div>
+        <div class="field">
+          <span class="lbl" id="lbl-kind">Achat / Vente</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lbl-kind">
+            <label><input type="radio" name="kind" id="f-kind-vente" value="Vente" checked><span>Vente</span></label>
+            <label><input type="radio" name="kind" id="f-kind-achat" value="Achat"><span>Achat</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-price">Prix (Septimes)</label>
+          <input type="text" id="f-price" inputmode="decimal" placeholder="0" required>
+        </div>
+        <div class="field">
+          <label for="f-state">État</label>
+          <select id="f-state"><option>En cours</option><option>Livrée</option><option>Annulé</option></select>
+        </div>
+        <div class="field">
+          <label for="f-order-date">Date de la commande</label>
+          <input type="date" id="f-order-date" required>
+        </div>
+        <div class="field">
+          <label for="f-del-date">Date livrée</label>
+          <input type="date" id="f-del-date" disabled>
+        </div>
+        <div class="field">
+          <label for="f-delivery">Livraison</label>
+          <select id="f-delivery"><option>Sur place</option><option>Livraison</option></select>
+        </div>
+        <div class="field">
+          <label for="f-counterpart">Acheteur / Vendeur</label>
+          <input type="text" id="f-counterpart" placeholder="Nom (facultatif)">
+        </div>
+        <div class="field">
+          <button class="btn" type="submit" id="f-submit">Ajouter la commande</button>
+        </div>
+      </form>
+      <p class="msg" id="form-msg" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Commandes</h2>
+        <div class="toolbar">
+          <label class="check" for="filter-member">Membre</label>
+          <select id="filter-member"><option value="">Tous</option></select>
+          <button class="btn ghost small" type="button" id="clear-examples" hidden>Supprimer les exemples</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <table id="t-orders">
+          <thead><tr>
+            <th>Membre</th><th>Produit</th><th>État</th><th>Achat/Vente</th><th>Commande</th><th>Livrée</th>
+            <th class="num">Prix</th><th>Livraison</th><th>Acheteur / Vendeur</th><th id="th-actions"></th>
+          </tr></thead>
+          <tbody id="orders-body"><tr><td class="empty" colspan="10">Chargement des commandes…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="msg info" id="load-msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="view-inventaire" hidden>
+    <p id="stock-msg" role="status" aria-live="polite"></p>
+    <div id="stock-grid"><div class="panel"><p class="empty">Chargement de l'inventaire…</p></div></div>
+  </section>
+
+  <section id="view-equipement" hidden>
+    <p id="eq-msg" role="status" aria-live="polite"></p>
+    <div class="eq-filters" id="eq-filters" role="group" aria-label="Filtrer par catégorie"></div>
+    <div id="eq-grid"></div>
+  </section>
+
+  <section id="view-tresorerie" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Trésorerie</h2>
+        <label class="check" for="only-delivered"><input type="checkbox" id="only-delivered"> Compter seulement les commandes livrées</label>
+      </div>
+      <div class="weeknav">
+        <button class="btn ghost small" type="button" id="week-prev" aria-label="Semaine précédente">←</button>
+        <div class="week-label" id="week-label" aria-live="polite"></div>
+        <button class="btn ghost small" type="button" id="week-next" aria-label="Semaine suivante">→</button>
+        <button class="btn ghost small" type="button" id="week-now">Cette semaine</button>
+      </div>
+      <div class="totals" id="totals"></div>
+      <div class="legend">
+        <span><i class="sw rev"></i>Revenu (ventes)</span>
+        <span><i class="sw dep"></i>Dépense (achats)</span>
+        <span>En Septimes, par membre</span>
+      </div>
+      <div class="chart-scroll" id="chart"></div>
+      <h3 class="sub-h">Détail par membre</h3>
+      <div class="scroll">
+        <table id="t-tres">
+          <thead><tr>
+            <th>Membre</th><th class="num">Revenu (ventes)</th><th class="num">Dépense (achats)</th><th class="num">Solde</th><th class="num">Commandes</th><th></th>
+          </tr></thead>
+          <tbody id="tres-body"></tbody>
+          <tfoot id="tres-foot"></tfoot>
+        </table>
+      </div>
+      <p class="note">Une vente va dans Revenu, un achat va dans Dépense. Chaque nouvelle commande met ce tableau à jour. Les commandes annulées ne sont pas comptées.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Résumé semaine par semaine</h2></div>
+      <div class="scroll">
+        <table id="t-weeks">
+          <thead><tr>
+            <th>Semaine</th><th class="num">Revenu (ventes)</th><th class="num">Dépense (achats)</th><th class="num">Solde</th><th class="num">Commandes</th><th></th>
+          </tr></thead>
+          <tbody id="weeks-body"></tbody>
+          <tfoot id="weeks-foot"></tfoot>
+        </table>
+      </div>
+      <p class="note">Une semaine va du lundi au dimanche, selon la date de la commande. Le lundi, le graphique et les totaux repartent de zéro avec la nouvelle semaine, et les semaines passées restent ici.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="orn" role="presentation"></div>
+    <p>Que Trinimac baigne ta lame de lumière.</p>
+  </footer>
+</div>
+
+<script>
+/* Stockage dans le navigateur : remplace la base de Claude quand le site est hébergé sur GitHub Pages. */
+(function () {
+  if (window.claude) return;
+  var KEY = "ghoruk-db-v1";
+  var SEED_STOCK = {"comb-bois": {"buy": 0.2, "category": "combustibles", "name": "Bois", "order": 305, "qty": null, "sell": null}, "comb-briquette": {"buy": 3, "category": "combustibles", "name": "Charbon en Briquette x1", "order": 303, "qty": null, "sell": null}, "comb-charbon-pauvre": {"buy": 0.6, "category": "combustibles", "name": "Charbon Pauvre x1", "order": 301, "qty": null, "sell": null}, "comb-charbon": {"buy": 1.2, "category": "combustibles", "name": "Charbon x1", "order": 302, "qty": null, "sell": null}, "comb-coke": {"buy": 4, "category": "combustibles", "name": "Coke de Charbon x1", "order": 304, "qty": null, "sell": null}, "cuir-bande": {"buy": 1.25, "category": "cuirs", "name": "Bande de cuir", "order": 402, "qty": null, "sell": null}, "cuir-lins": {"buy": null, "category": "cuirs", "name": "Lins", "order": 403, "qty": null, "sell": null}, "cuir-transforme": {"buy": 5, "category": "cuirs", "name": "Cuir (transformé)", "order": 401, "qty": null, "sell": null}, "ling-acier": {"buy": null, "category": "lingots", "name": "Acier", "order": 203, "qty": null, "sell": null}, "ling-argent": {"buy": null, "category": "lingots", "name": "Argent", "order": 204, "qty": null, "sell": null}, "ling-corindon": {"buy": null, "category": "lingots", "name": "Corindon", "order": 202, "qty": null, "sell": null}, "ling-dwemer": {"buy": null, "category": "lingots", "name": "Dwemer", "order": 211, "qty": null, "sell": null}, "ling-ebonite": {"buy": null, "category": "lingots", "name": "Ebonite", "order": 209, "qty": null, "sell": null}, "ling-fer": {"buy": null, "category": "lingots", "name": "Fer", "order": 201, "qty": null, "sell": null}, "ling-malachite": {"buy": null, "category": "lingots", "name": "Malachite", "order": 210, "qty": null, "sell": null}, "ling-or": {"buy": null, "category": "lingots", "name": "Or", "order": 205, "qty": null, "sell": null}, "ling-orichalque": {"buy": null, "category": "lingots", "name": "Orichalque", "order": 206, "qty": null, "sell": null}, "ling-pierre-lune": {"buy": null, "category": "lingots", "name": "Pierre de lune", "order": 207, "qty": null, "sell": null}, "ling-vif-argent": {"buy": null, "category": "lingots", "name": "Vif-argent", "order": 208, "qty": null, "sell": null}, "min-argent": {"buy": 1.5, "category": "minerais", "name": "Minerai d'argent", "order": 103, "qty": null, "sell": null}, "min-corindon": {"buy": 0.4, "category": "minerais", "name": "Minerai de Corindon", "order": 102, "qty": null, "sell": null}, "min-ebonite": {"buy": 2000, "category": "minerais", "name": "Minerai d'ébonite", "order": 108, "qty": null, "sell": null}, "min-fer": {"buy": 0.4, "category": "minerais", "name": "Minerai de fer", "order": 101, "qty": null, "sell": null}, "min-malachite": {"buy": 600, "category": "minerais", "name": "Malachite brute", "order": 109, "qty": null, "sell": null}, "min-or": {"buy": 1.5, "category": "minerais", "name": "Minerai d'or", "order": 104, "qty": null, "sell": null}, "min-orichalque": {"buy": 4, "category": "minerais", "name": "Minerai d'orichalque", "order": 105, "qty": null, "sell": null}, "min-pierre-lune": {"buy": 16, "category": "minerais", "name": "Pierre de lune brut", "order": 106, "qty": null, "sell": null}, "min-vif-argent": {"buy": 18, "category": "minerais", "name": "Minerai de vif-argent", "order": 107, "qty": null, "sell": null}};
+  var mem = null, listeners = [];
+  function iso(offset) { var d = new Date(); d.setDate(d.getDate() + offset); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function seed() {
+    var s = { stock: {}, orders: {}, equipment: {} };
+    Object.keys(SEED_STOCK).forEach(function (k) { s.stock[k] = SEED_STOCK[k]; });
+    var now = Date.now();
+    s.orders["ex-vente"] = { member: "Exemple", product: "Lingot de fer", kind: "Vente", price: 500, state: "Livrée", orderDate: iso(-1), deliveredDate: iso(0), delivery: "Sur place", counterpart: "", example: true, createdAt: now - 2000 };
+    s.orders["ex-achat"] = { member: "Exemple", product: "Peaux de cuir", kind: "Achat", price: 120, state: "En cours", orderDate: iso(0), deliveredDate: "", delivery: "Livraison", counterpart: "", example: true, createdAt: now - 1000 };
+    return s;
+  }
+  function load() {
+    if (mem) return mem;
+    try { var raw = localStorage.getItem(KEY); if (raw) { mem = JSON.parse(raw); } } catch (e) {}
+    if (!mem) { mem = seed(); save(); }
+    return mem;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+  function notify() { listeners.slice().forEach(function (fn) { fn(); }); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function newId() { return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function snapshot(name, field, dir) {
+    var col = load()[name] || {};
+    var docs = Object.keys(col).map(function (id) { var data = clone(col[id]); return { id: id, data: function () { return data; } }; });
+    if (field) {
+      docs.sort(function (a, b) {
+        var x = a.data()[field], y = b.data()[field];
+        if (x == null && y == null) return 0;
+        if (x == null) return 1;
+        if (y == null) return -1;
+        var r = x < y ? -1 : x > y ? 1 : 0;
+        return dir === "desc" ? -r : r;
+      });
+    }
+    return { docs: docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false } };
+  }
+  function query(name, field, dir) {
+    return {
+      orderBy: function (f, d) { return query(name, f, d || "asc"); },
+      onSnapshot: function (next, err) {
+        var fn = function () { try { next(snapshot(name, field, dir)); } catch (e) { if (err) err(e); } };
+        listeners.push(fn);
+        setTimeout(fn, 0);
+        return function () { var i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); };
+      }
+    };
+  }
+  function split(path) { var p = path.split("/"); return [p[0], p.slice(1).join("/")]; }
+  var db = {
+    collection: function (name) {
+      var q = query(name, null, "asc");
+      q.add = function (data) {
+        var id = newId(); var s = load(); s[name] = s[name] || {}; s[name][id] = clone(data); save(); notify();
+        return Promise.resolve({ id: id });
+      };
+      return q;
+    },
+    doc: function (path) {
+      var p = split(path), name = p[0], id = p[1];
+      return {
+        set: function (data) { var s = load(); s[name] = s[name] || {}; s[name][id] = clone(data); save(); notify(); return Promise.resolve(); },
+        update: function (patch) {
+          var s = load(); s[name] = s[name] || {};
+          if (!s[name][id]) return Promise.reject(new Error("not_found"));
+          Object.keys(patch).forEach(function (k) { s[name][id][k] = patch[k]; });
+          save(); notify(); return Promise.resolve();
+        },
+        delete: function () { var s = load(); if (s[name]) delete s[name][id]; save(); notify(); return Promise.resolve(); },
+        get: function () { var d = (load()[name] || {})[id]; return Promise.resolve({ exists: !!d, id: id, data: function () { return d ? clone(d) : undefined; } }); }
+      };
+    }
+  };
+  window.addEventListener("storage", function (e) { if (e.key === KEY) { mem = null; notify(); } });
+  window.claude = {
+    use: function (name) {
+      if (name === "db") return Promise.resolve(db);
+      if (name === "user") return Promise.resolve({ can: function () { return Promise.resolve(true); } });
+      return Promise.resolve(null);
+    }
+  };
+})();
+</script>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var numFmt = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  function septimes(n) { return numFmt.format(n) + "\u00a0" + (Math.abs(n) < 2 ? "Septime" : "Septimes"); }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function fmtDate(iso) { return iso ? iso.split("-").reverse().join("/") : "—"; }
+  function isoOf(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function addDays(iso, n) {
+    var p = iso.split("-").map(Number);
+    return isoOf(new Date(p[0], p[1] - 1, p[2] + n));
+  }
+  function weekStartOf(iso) {
+    if (!iso) return "";
+    var p = iso.split("-").map(Number);
+    var dt = new Date(p[0], p[1] - 1, p[2]);
+    return isoOf(new Date(p[0], p[1] - 1, p[2] - ((dt.getDay() + 6) % 7)));
+  }
+  function weekLabel(w) {
+    var e = addDays(w, 6), a = fmtDate(w), b = fmtDate(e);
+    return "du " + (w.slice(0, 4) === e.slice(0, 4) ? a.slice(0, 5) : a) + " au " + b;
+  }
+  function parsePrice(v) {
+    var n = Number(String(v).trim().replace(/\s/g, "").replace(",", "."));
+    return isFinite(n) && n >= 0 && String(v).trim() !== "" ? Math.round(n * 100) / 100 : null;
+  }
+
+  var orders = [];
+  var db = null;
+  var canWrite = true;
+  var loaded = false;
+  var memberFilter = "";
+  var onlyDelivered = false;
+  var pendingDelete = null;
+  var memberKey = "";
+  var ordersDirty = false;
+  var curWeek = weekStartOf(today());
+  var selWeek = curWeek;
+  var stock = [];
+  var stockKey = null;
+  var stockLoaded = false;
+  var stockDirty = false;
+  var writing = {};
+
+  /* ---------- navigation ---------- */
+  function showView() {
+    var views = ["commandes", "inventaire", "equipement", "tresorerie"];
+    var v = views.indexOf(location.hash.slice(1)) > -1 ? location.hash.slice(1) : "commandes";
+    views.forEach(function (n) {
+      $("#view-" + n).hidden = n !== v;
+      $("#tab-" + n).setAttribute("aria-selected", n === v ? "true" : "false");
+    });
+  }
+  document.querySelectorAll(".tab").forEach(function (b) {
+    b.addEventListener("click", function () { location.hash = b.dataset.view; });
+  });
+  window.addEventListener("hashchange", showView);
+
+  /* ---------- form ---------- */
+  $("#f-order-date").value = today();
+  $("#f-state").addEventListener("change", function () {
+    var d = $("#f-del-date");
+    d.disabled = this.value !== "Livrée";
+    if (!d.disabled && !d.value) d.value = today();
+    if (d.disabled) d.value = "";
+  });
+
+  function knownMembers() {
+    var seen = {}, list = [];
+    orders.forEach(function (o) {
+      var k = (o.member || "").toLowerCase();
+      if (k && !seen[k]) { seen[k] = true; list.push(o.member); }
+    });
+    return list.sort(function (a, b) { return a.localeCompare(b, "fr"); });
+  }
+
+  function setFormMsg(text, info) {
+    var m = $("#form-msg");
+    m.textContent = text;
+    m.className = "msg" + (info ? " info" : "");
+  }
+
+  $("#order-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!db || !canWrite) return;
+    var typed = $("#f-member").value.trim();
+    var product = $("#f-product").value.trim();
+    var price = parsePrice($("#f-price").value);
+    if (!typed) { setFormMsg("Indique le nom du membre."); return; }
+    if (!product) { setFormMsg("Indique le produit."); return; }
+    if (price === null) { setFormMsg("Le prix doit être un nombre, par exemple 25 ou 12,5."); return; }
+    var member = knownMembers().find(function (m) { return m.toLowerCase() === typed.toLowerCase(); }) || typed;
+    var state = $("#f-state").value;
+    var doc = {
+      member: member,
+      product: product,
+      kind: document.querySelector('input[name="kind"]:checked').value,
+      price: price,
+      state: state,
+      orderDate: $("#f-order-date").value || today(),
+      deliveredDate: state === "Livrée" ? ($("#f-del-date").value || today()) : "",
+      delivery: $("#f-delivery").value,
+      counterpart: $("#f-counterpart").value.trim(),
+      createdAt: Date.now()
+    };
+    var btn = $("#f-submit");
+    btn.disabled = true;
+    setFormMsg("Enregistrement…", true);
+    db.collection("orders").add(doc).then(function () {
+      setFormMsg("Commande ajoutée pour " + member + ".", true);
+      $("#f-product").value = "";
+      $("#f-price").value = "";
+      $("#f-counterpart").value = "";
+      $("#f-product").focus();
+    }).catch(function (err) {
+      setFormMsg(err && err.code === "quota_exceeded"
+        ? "La base est pleine. Supprime d'anciennes commandes pour en ajouter."
+        : "La commande n'a pas pu être enregistrée. Réessaie dans un instant.");
+    }).then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- rendering ---------- */
+  function stateClass(s) { return s === "Livrée" ? "ok" : s === "Annulé" ? "cancel" : "wait"; }
+  function statePill(s) { return '<span class="pill ' + stateClass(s) + '">' + esc(s) + "</span>"; }
+  function stateSelect(o) {
+    var opts = ["En cours", "Livrée", "Annulé"].map(function (s) {
+      return "<option" + (s === o.state ? " selected" : "") + ">" + s + "</option>";
+    }).join("");
+    return '<select class="state-select pill ' + stateClass(o.state) + '" data-id="' + esc(o.id) +
+      '" aria-label="État de la commande ' + esc(o.product) + '">' + opts + "</select>";
+  }
+  function kindPill(k) { return '<span class="pill ' + (k === "Vente" ? "ok" : "buy") + '">' + esc(k) + "</span>"; }
+
+  function renderMembers() {
+    var members = knownMembers();
+    var key = members.join("|");
+    if (key === memberKey) return;
+    memberKey = key;
+    $("#member-list").innerHTML = members.map(function (m) { return '<option value="' + esc(m) + '">'; }).join("");
+    var sel = $("#filter-member");
+    sel.innerHTML = '<option value="">Tous</option>' + members.map(function (m) {
+      return '<option value="' + esc(m) + '">' + esc(m) + "</option>";
+    }).join("");
+    if (members.indexOf(memberFilter) === -1) memberFilter = "";
+    sel.value = memberFilter;
+  }
+
+  function renderOrders() {
+    var body = $("#orders-body");
+    var ae = document.activeElement;
+    if (ae && ae.classList && ae.classList.contains("state-select") && body.contains(ae)) { ordersDirty = true; return; }
+    var cols = canWrite ? 10 : 9;
+    $("#th-actions").hidden = !canWrite;
+    var list = orders.filter(function (o) { return !memberFilter || o.member === memberFilter; });
+    if (!loaded) return;
+    if (!list.length) {
+      body.innerHTML = '<tr><td class="empty" colspan="' + cols + '">' +
+        (orders.length ? "Aucune commande pour ce membre." : "Le registre est vide. Inscris la première commande avec le formulaire ci-dessus.") +
+        "</td></tr>";
+    } else {
+      body.innerHTML = list.map(function (o) {
+        var acts = "";
+        if (canWrite) {
+          acts = '<td><div class="acts">';
+          if (pendingDelete === o.id) {
+            acts += '<button class="btn danger small" data-act="confirm-delete" data-id="' + esc(o.id) + '">Confirmer</button>' +
+                    '<button class="btn ghost small" data-act="cancel-delete" data-id="' + esc(o.id) + '">Annuler</button>';
+          } else {
+            acts += '<button class="btn ghost small" data-act="delete" data-id="' + esc(o.id) + '">Supprimer</button>';
+          }
+          acts += "</div></td>";
+        }
+        return "<tr" + (o.state === "Annulé" ? ' class="is-cancel"' : "") + "><td>" + esc(o.member) + (o.example ? '<span class="example-tag">exemple</span>' : "") + "</td>" +
+          "<td>" + esc(o.product) + "</td>" +
+          "<td>" + (canWrite ? stateSelect(o) : statePill(o.state)) + "</td>" +
+          "<td>" + kindPill(o.kind) + "</td>" +
+          "<td>" + fmtDate(o.orderDate) + "</td>" +
+          "<td>" + fmtDate(o.deliveredDate) + "</td>" +
+          '<td class="num">' + septimes(Number(o.price) || 0) + "</td>" +
+          "<td>" + esc(o.delivery) + "</td>" +
+          "<td>" + (esc(o.counterpart) || "—") + "</td>" + acts + "</tr>";
+      }).join("");
+    }
+    $("#clear-examples").hidden = !canWrite || !orders.some(function (o) { return o.example; });
+  }
+
+  function signed(n) { return (n > 0 ? "+" : "") + septimes(n); }
+
+  function renderTreasury() {
+    $("#week-label").innerHTML = "Semaine " + esc(weekLabel(selWeek)) + (selWeek === curWeek ? '<span class="tag">en cours</span>' : "");
+    $("#week-next").disabled = selWeek >= curWeek;
+    $("#week-now").disabled = selWeek === curWeek;
+    var map = {};
+    orders.forEach(function (o) {
+      if (o.state === "Annulé") return;
+      if (onlyDelivered && o.state !== "Livrée") return;
+      if (weekStartOf(o.orderDate) !== selWeek) return;
+      var r = map[o.member] || (map[o.member] = { member: o.member, rev: 0, dep: 0, n: 0 });
+      var p = Number(o.price) || 0;
+      if (o.kind === "Vente") r.rev += p; else r.dep += p;
+      r.n += 1;
+    });
+    var rows = Object.keys(map).map(function (k) { return map[k]; })
+      .sort(function (a, b) { return b.rev - a.rev || a.member.localeCompare(b.member, "fr"); });
+    var rev = 0, dep = 0, n = 0;
+    rows.forEach(function (r) { rev += r.rev; dep += r.dep; n += r.n; });
+    var bal = rev - dep;
+    $("#totals").innerHTML =
+      '<div class="total"><div class="k">Revenus (ventes)</div><div class="v">' + septimes(rev) + "</div></div>" +
+      '<div class="total"><div class="k">Dépenses (achats)</div><div class="v">' + septimes(dep) + "</div></div>" +
+      '<div class="total"><div class="k">Solde</div><div class="v ' + (bal < 0 ? "neg" : "pos") + '">' + signed(bal) + "</div></div>";
+    renderChart(rows);
+    renderWeeks();
+    var body = $("#tres-body");
+    if (!loaded) { body.innerHTML = ""; $("#tres-foot").innerHTML = ""; return; }
+    if (!rows.length) {
+      body.innerHTML = '<tr><td class="empty" colspan="6">' +
+        (orders.length ? (onlyDelivered ? "Aucune commande livrée cette semaine." : "Aucune commande comptée cette semaine.") : "Les totaux apparaîtront ici dès la première commande.") + "</td></tr>";
+      $("#tres-foot").innerHTML = "";
+      return;
+    }
+    body.innerHTML = rows.map(function (r) {
+      var b = r.rev - r.dep;
+      return "<tr><td>" + esc(r.member) + "</td>" +
+        '<td class="num">' + septimes(r.rev) + "</td>" +
+        '<td class="num">' + septimes(r.dep) + "</td>" +
+        '<td class="num ' + (b < 0 ? "neg" : "pos") + '">' + signed(b) + "</td>" +
+        '<td class="num">' + r.n + "</td>" +
+        '<td><button class="btn ghost small" data-act="show-member" data-member="' + esc(r.member) + '">Voir les commandes</button></td></tr>';
+    }).join("");
+    $("#tres-foot").innerHTML = "<tr><td>Total</td>" +
+      '<td class="num">' + septimes(rev) + "</td>" +
+      '<td class="num">' + septimes(dep) + "</td>" +
+      '<td class="num ' + (bal < 0 ? "neg" : "pos") + '">' + signed(bal) + "</td>" +
+      '<td class="num">' + n + "</td><td></td></tr>";
+  }
+
+  function renderChart(rows) {
+    var box = $("#chart");
+    if (!loaded) { box.innerHTML = ""; return; }
+    if (!rows.length) {
+      box.innerHTML = '<p class="empty">Aucune commande comptée cette semaine. Le graphique se remplit dès la première commande.</p>';
+      return;
+    }
+    var data = rows.slice().sort(function (a, b) {
+      return (b.rev + b.dep) - (a.rev + a.dep) || a.member.localeCompare(b.member, "fr");
+    });
+    var n = data.length, gw = 130, bw = 44, padL = 58, padR = 14, padT = 26, ph = 220, padB = 44;
+    var W = padL + padR + n * gw, H = padT + ph + padB;
+    var maxV = 0;
+    data.forEach(function (r) { maxV = Math.max(maxV, r.rev, r.dep); });
+    if (maxV <= 0) maxV = 1;
+    var rough = maxV / 4, p = Math.pow(10, Math.floor(Math.log10(rough))), f = rough / p;
+    var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+    var cnt = Math.ceil(maxV / step - 1e-9), topV = step * cnt;
+    function y(v) { return padT + ph - (v / topV) * ph; }
+    var s = '<svg role="img" aria-label="Revenus et dépenses de chaque membre pour la semaine ' + esc(weekLabel(selWeek)) +
+      '" viewBox="0 0 ' + W + " " + H + '" style="width:100%;min-width:' + W + "px;max-width:" + Math.max(W, 760) + 'px">';
+    for (var i = 0; i <= cnt; i++) {
+      var v = i * step;
+      s += '<line class="gridline" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>' +
+        '<text class="axis-t" x="' + (padL - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + esc(numFmt.format(v)) + "</text>";
+    }
+    data.forEach(function (r, k) {
+      var cx = padL + k * gw + gw / 2;
+      [[r.rev, "bar-rev", cx - bw - 2], [r.dep, "bar-dep", cx + 2]].forEach(function (b) {
+        if (b[0] <= 0) return;
+        var h = (b[0] / topV) * ph;
+        s += '<rect class="' + b[1] + '" x="' + b[2] + '" y="' + y(b[0]) + '" width="' + bw + '" height="' + h + '" rx="3"/>' +
+          '<text class="val-t" x="' + (b[2] + bw / 2) + '" y="' + (y(b[0]) - 6) + '" text-anchor="middle">' + esc(numFmt.format(b[0])) + "</text>";
+      });
+      var name = r.member.length > 16 ? r.member.slice(0, 15) + "…" : r.member;
+      s += '<text class="axis-t" x="' + cx + '" y="' + (padT + ph + 20) + '" text-anchor="middle">' + esc(name) + "<title>" + esc(r.member) + "</title></text>";
+    });
+    s += "</svg>";
+    box.innerHTML = s;
+  }
+
+  function renderWeeks() {
+    var body = $("#weeks-body"), foot = $("#weeks-foot");
+    if (!loaded) { body.innerHTML = ""; foot.innerHTML = ""; return; }
+    var map = {};
+    orders.forEach(function (o) {
+      if (o.state === "Annulé") return;
+      if (onlyDelivered && o.state !== "Livrée") return;
+      var w = weekStartOf(o.orderDate);
+      if (!w) return;
+      var r = map[w] || (map[w] = { week: w, rev: 0, dep: 0, n: 0 });
+      var pr = Number(o.price) || 0;
+      if (o.kind === "Vente") r.rev += pr; else r.dep += pr;
+      r.n += 1;
+    });
+    if (!map[curWeek]) map[curWeek] = { week: curWeek, rev: 0, dep: 0, n: 0 };
+    var rows = Object.keys(map).sort().reverse().map(function (k) { return map[k]; });
+    var rev = 0, dep = 0, n = 0;
+    body.innerHTML = rows.map(function (r) {
+      rev += r.rev; dep += r.dep; n += r.n;
+      var b = r.rev - r.dep;
+      return '<tr class="' + (r.week === selWeek ? "is-sel" : "") + '"><td>' + esc(weekLabel(r.week)) +
+        (r.week === curWeek ? '<span class="tag">en cours</span>' : "") + "</td>" +
+        '<td class="num">' + septimes(r.rev) + "</td>" +
+        '<td class="num">' + septimes(r.dep) + "</td>" +
+        '<td class="num ' + (b < 0 ? "neg" : "pos") + '">' + signed(b) + "</td>" +
+        '<td class="num">' + r.n + "</td>" +
+        '<td><button class="btn ghost small" data-week="' + esc(r.week) + '">Voir</button></td></tr>';
+    }).join("");
+    var bal = rev - dep;
+    foot.innerHTML = "<tr><td>Total</td>" +
+      '<td class="num">' + septimes(rev) + "</td>" +
+      '<td class="num">' + septimes(dep) + "</td>" +
+      '<td class="num ' + (bal < 0 ? "neg" : "pos") + '">' + signed(bal) + "</td>" +
+      '<td class="num">' + n + "</td><td></td></tr>";
+  }
+
+  /* ---------- inventaire ---------- */
+  var STOCK_TITLES = { minerais: "Minéraux bruts", lingots: "Lingots", combustibles: "Combustibles", cuirs: "Cuirs / Peaux & Lins" };
+  var STOCK_ORDER = ["minerais", "lingots", "combustibles", "cuirs"];
+  var STOCK_FIELDS = [["buy", "Prix d'achat"], ["sell", "Prix de revente"], ["qty", "Quantité"]];
+
+  function fmtCell(v, f) {
+    if (v == null || v === "") return "";
+    var n = Number(v);
+    if (!isFinite(n)) return "";
+    return f === "qty" ? String(n).replace(".", ",") : n.toFixed(2).replace(".", ",");
+  }
+  function setStockMsg(t) { $("#stock-msg").textContent = t; }
+
+  function stockGroups() {
+    var groups = {};
+    stock.forEach(function (it) { (groups[it.category] = groups[it.category] || []).push(it); });
+    var keys = STOCK_ORDER.filter(function (k) { return groups[k]; })
+      .concat(Object.keys(groups).filter(function (k) { return STOCK_ORDER.indexOf(k) === -1; }).sort());
+    return keys.map(function (k) { return { key: k, title: STOCK_TITLES[k] || k, items: groups[k] }; });
+  }
+
+  function stockRow(it) {
+    var cells = STOCK_FIELDS.map(function (f) {
+      return '<td class="num"><input type="text" class="cell" id="st-' + esc(it.id) + "-" + f[0] +
+        '" inputmode="decimal" placeholder="—" data-id="' + esc(it.id) + '" data-f="' + f[0] +
+        '" aria-label="' + esc(f[1] + " : " + it.name) + '"' + (canWrite ? "" : " readonly") + "></td>";
+    }).join("");
+    return "<tr><td>" + esc(it.name) + "</td>" + cells + "</tr>";
+  }
+
+  function buildStock() {
+    var host = $("#stock-grid");
+    if (!stock.length) {
+      host.innerHTML = '<div class="panel"><p class="empty">L\'inventaire est vide pour le moment.</p></div>';
+      return;
+    }
+    host.innerHTML = stockGroups().map(function (c) {
+      return '<section class="panel"><div class="panel-head"><h2>' + esc(c.title) + "</h2></div>" +
+        '<div class="scroll"><table class="t-stock"><thead><tr><th>Matière</th>' +
+        '<th class="num">Prix achat (sept.)</th><th class="num">Prix revente (sept.)</th><th class="num">Quantité</th></tr></thead><tbody>' +
+        c.items.map(stockRow).join("") + "</tbody></table></div></section>";
+    }).join("");
+    fillStock();
+  }
+
+  function fillStock() {
+    var ae = document.activeElement;
+    stock.forEach(function (it) {
+      STOCK_FIELDS.forEach(function (f) {
+        var el = document.getElementById("st-" + it.id + "-" + f[0]);
+        if (el && el !== ae) el.value = fmtCell(it[f[0]], f[0]);
+      });
+    });
+  }
+
+  function renderStock() {
+    if (!stockLoaded) return;
+    var key = (canWrite ? "w" : "r") + "|" + stock.map(function (s) { return s.id + ":" + s.category + ":" + s.name; }).join("|");
+    if (key !== stockKey) {
+      var ae = document.activeElement;
+      if (ae && ae.classList && ae.classList.contains("cell")) { stockDirty = true; return; }
+      stockKey = key;
+      buildStock();
+    } else {
+      fillStock();
+    }
+  }
+
+  function renderAll() { renderMembers(); renderOrders(); renderTreasury(); renderStock(); }
+
+  /* ---------- équipement d'orichalque ---------- */
+  var EQ_CATS = [["armes", "Armes"], ["torse", "Torse"], ["casques", "Casques"], ["gants", "Gants"], ["bottes", "Bottes"], ["boucliers", "Boucliers"]];
+  var EQ_SUBS = ["Une main", "Deux mains", "Dagues", "Arcs"];
+  var EQ = [
+    ["Hache orque", "hache-orque", "armes", "Une main", "Acier orque sombre aux arêtes tranchantes. Se manie d'une main et mord profondément."],
+    ["Masse orque", "masse-orque", "armes", "Une main", "Acier orque sombre aux arêtes tranchantes. Se manie d'une main et assomme à travers le casque."],
+    ["Épée orque", "epee-orque", "armes", "Une main", "Acier orque sombre aux arêtes tranchantes. Équilibrée pour une main, elle laisse l'autre libre pour un bouclier."],
+    ["Espadon orque", "espadon-orque", "armes", "Deux mains", "Acier orque sombre aux arêtes tranchantes. Se manie à deux mains et tranche large."],
+    ["Hache d'armes orque", "hache-armes-orque", "armes", "Deux mains", "Acier orque sombre aux arêtes tranchantes. Se manie à deux mains ; chaque coup peut fendre un bouclier."],
+    ["Marteau d'armes orque", "marteau-armes-orque", "armes", "Deux mains", "Acier orque sombre aux arêtes tranchantes. Se manie à deux mains et écrase tout sur son passage."],
+    ["Dague orque", "dague-orque", "armes", "Dagues", "Acier orque sombre aux arêtes tranchantes. Courte et vive, faite pour frapper vite et de près."],
+    ["Arc orque", "arc-orque", "armes", "Arcs", "Acier orque sombre aux arêtes tranchantes. Tendu avec une bonne corde, il porte loin et juste."],
+    ["Carquois de flèches orque", "carquois-fleches-orque", "armes", "Arcs", "Cuir et acier orques. Garde les flèches à portée de main pour tirer sans perdre un instant."],
+    ["Armure orque", "armure-orque", "torse", "Lourdes", "Acier orque sombre aux arêtes tranchantes. Couvre le torse et les épaules, là où les coups portent le plus souvent."],
+    ["Armure d'exécuteur orque", "armure-executeur-orque", "torse", "Lourdes", "Acier orque massif, l'équipement des exécuteurs des bastions. Couvre le torse et les épaules, là où les coups portent le plus souvent."],
+    ["Armure de peau orque", "armure-peau-orque", "torse", "Légères", "Peaux épaisses et cuir clouté, à la manière des bastions orques. Couvre le torse et les épaules, là où les coups portent le plus souvent."],
+    ["Armure cloutée orque", "armure-cloutee-orque", "torse", "Légères", "Cuir épais semé de clous de fer, tel qu'on le porte dans les bastions orques. Couvre le torse et les épaules, là où les coups portent le plus souvent."],
+    ["Casque orque", "casque-orque", "casques", "Lourdes", "Acier orque sombre aux arêtes tranchantes. Protège le crâne et la nuque, et impose le respect sur le champ de bataille."],
+    ["Casque d'exécuteur orque", "casque-executeur-orque", "casques", "Lourdes", "Acier orque massif, l'équipement des exécuteurs des bastions. Protège le crâne et la nuque, et impose le respect sur le champ de bataille."],
+    ["Casque de peau orque", "casque-peau-orque", "casques", "Légères", "Peaux épaisses et cuir clouté, à la manière des bastions orques. Protège le crâne et la nuque, et impose le respect sur le champ de bataille."],
+    ["Gantelets orques", "gantelets-orques", "gants", "Lourdes", "Acier orque sombre aux arêtes tranchantes. Protège les mains et les avant-bras sans gêner la prise de l'arme."],
+    ["Gantelets de peau orques", "gantelets-peau-orques", "gants", "Légères", "Peaux épaisses et cuir clouté, à la manière des bastions orques. Protège les mains et les avant-bras sans gêner la prise de l'arme."],
+    ["Bottes orques", "bottes-orques", "bottes", "Lourdes", "Acier orque sombre aux arêtes tranchantes. Tient le pied au sec et protège les jambes des coups bas."],
+    ["Bottes de peau orques", "bottes-peau-orques", "bottes", "Légères", "Peaux épaisses et cuir clouté, à la manière des bastions orques. Tient le pied au sec et protège les jambes des coups bas."],
+    ["Bouclier orque", "bouclier-orque", "boucliers", "", "Acier orque sombre aux arêtes tranchantes. Arrête les flèches comme les coups de hache."]
+  ];
+  var EQ_ICONS = {
+    tout: '<rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="6"/><rect x="3" y="11" width="6" height="6"/><rect x="11" y="11" width="6" height="6"/>',
+    armes: '<path d="M10 2l2 2v9H8V4z"/><path d="M5 13h10M10 13v5"/>',
+    torse: '<path d="M4 4l4-1q2 2 4 0l4 1-1 6-2 7H7l-2-7z"/>',
+    casques: '<path d="M3 12q0-9 7-9t7 9v4h-4v-4H7v4H3z"/>',
+    gants: '<path d="M6 17v-7L4 7l1.5-1L7 8V3h2v5V2.5h2V8V3.5h2V10l2-2 1 1-3 5v3z"/>',
+    bottes: '<path d="M7 3h5v8l5 2v4H5v-4z"/>',
+    boucliers: '<path d="M10 2l7 2v6q0 5-7 8-7-3-7-8V4z"/>'
+  };
+  function eqIcon(k) {
+    return '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + EQ_ICONS[k] + "</svg>";
+  }
+  function eqCard(it, catLabel) {
+    return '<article class="eq-card"><div class="eq-img"><img src="img/' + esc(it[1]) + '.png" width="400" height="440" alt="' + esc(it[0]) + '"></div>' +
+      '<div class="eq-body"><p class="eq-crumb">' + esc(catLabel + (it[3] ? " › " + it[3] : "")) + "</p>" +
+      '<h4 class="eq-name">' + esc(it[0]) + '</h4><p class="eq-desc">' + esc(it[4]) + "</p></div>" +
+      '<div class="eq-price"><label class="plbl" for="eqp-' + esc(it[1]) + '">Prix</label><span class="pval">' +
+      '<input type="text" class="cell" id="eqp-' + esc(it[1]) + '" inputmode="decimal" placeholder="—" data-slug="' + esc(it[1]) +
+      '" aria-label="' + esc("Prix : " + it[0]) + '" readonly><span class="unit">sept.</span></span></div></article>';
+  }
+  var eqPrices = {};
+  var eqWriting = {};
+  function setEqMsg(t) { $("#eq-msg").textContent = t; }
+  function fillEq() {
+    var ae = document.activeElement;
+    EQ.forEach(function (it) {
+      var el = document.getElementById("eqp-" + it[1]);
+      if (el && el !== ae) el.value = fmtCell(eqPrices[it[1]], "buy");
+    });
+  }
+  function applyEqPerm() {
+    document.querySelectorAll("#eq-grid .eq-price input").forEach(function (i) { i.readOnly = !canWrite; });
+  }
+  function pieces(n) { return n + (n > 1 ? " pièces" : " pièce"); }
+  function buildEquipment() {
+    var chips = '<button type="button" class="chip" data-cat="tout" aria-pressed="true">' + eqIcon("tout") + "<span>Tout</span><span class=\"n\">" + EQ.length + "</span></button>";
+    var html = "";
+    EQ_CATS.forEach(function (c) {
+      var items = EQ.filter(function (it) { return it[2] === c[0]; });
+      if (!items.length) return;
+      chips += '<button type="button" class="chip" data-cat="' + c[0] + '" aria-pressed="false">' + eqIcon(c[0]) + "<span>" + esc(c[1]) + '</span><span class="n">' + items.length + "</span></button>";
+      html += '<section class="panel" data-cat="' + c[0] + '"><div class="panel-head"><h2>' + esc(c[1]) + '</h2><span class="count">' + pieces(items.length) + "</span></div>";
+      if (c[0] === "armes") {
+        EQ_SUBS.forEach(function (s) {
+          var sub = items.filter(function (it) { return it[3] === s; });
+          if (!sub.length) return;
+          html += '<h3 class="eq-sub"><span>' + esc(s) + '</span><span class="count">' + sub.length + '</span></h3><div class="eq-cards">' +
+            sub.map(function (it) { return eqCard(it, c[1]); }).join("") + "</div>";
+        });
+      } else {
+        html += '<div class="eq-cards">' + items.map(function (it) { return eqCard(it, c[1]); }).join("") + "</div>";
+      }
+      html += "</section>";
+    });
+    $("#eq-filters").innerHTML = chips;
+    $("#eq-grid").innerHTML = html;
+  }
+  $("#eq-filters").addEventListener("click", function (e) {
+    var b = e.target.closest(".chip");
+    if (!b) return;
+    var cat = b.dataset.cat;
+    document.querySelectorAll("#eq-filters .chip").forEach(function (c) {
+      c.setAttribute("aria-pressed", c === b ? "true" : "false");
+    });
+    document.querySelectorAll("#eq-grid > .panel").forEach(function (p) {
+      p.hidden = cat !== "tout" && p.dataset.cat !== cat;
+    });
+  });
+  $("#eq-grid").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cell")) e.target.blur();
+  });
+  $("#eq-grid").addEventListener("change", function (e) {
+    var inp = e.target.closest(".eq-price input");
+    if (!inp || !db || !canWrite) return;
+    var slug = inp.dataset.slug, raw = inp.value.trim(), val = null;
+    if (raw !== "") {
+      val = parsePrice(raw);
+      if (val === null) {
+        setEqMsg("Valeur invalide : écris un nombre, par exemple 250 ou 12,5.");
+        inp.value = fmtCell(eqPrices[slug], "buy");
+        return;
+      }
+    }
+    setEqMsg("");
+    inp.value = fmtCell(val, "buy");
+    eqWriting[slug] = (eqWriting[slug] || Promise.resolve()).then(function () {
+      return db.doc("equipment/" + slug).set({ price: val });
+    }).catch(function () {
+      setEqMsg("Le prix n'a pas pu être enregistré. Réessaie dans un instant.");
+      fillEq();
+    });
+  });
+  buildEquipment();
+
+  /* ---------- interactions ---------- */
+  $("#filter-member").addEventListener("change", function () { memberFilter = this.value; renderOrders(); });
+  $("#only-delivered").addEventListener("change", function () { onlyDelivered = this.checked; renderTreasury(); });
+  $("#week-prev").addEventListener("click", function () { selWeek = addDays(selWeek, -7); renderTreasury(); });
+  $("#week-next").addEventListener("click", function () {
+    if (selWeek < curWeek) { selWeek = addDays(selWeek, 7); renderTreasury(); }
+  });
+  $("#week-now").addEventListener("click", function () { selWeek = curWeek; renderTreasury(); });
+  $("#weeks-body").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-week]");
+    if (!b) return;
+    selWeek = b.dataset.week;
+    renderTreasury();
+    $("#week-label").scrollIntoView({ block: "center" });
+  });
+
+  $("#tres-body").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act='show-member']");
+    if (!b) return;
+    memberFilter = b.dataset.member;
+    $("#filter-member").value = memberFilter;
+    renderOrders();
+    location.hash = "commandes";
+  });
+
+  $("#orders-body").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]");
+    if (!b || !db) return;
+    var id = b.dataset.id, act = b.dataset.act;
+    if (act === "delete") { pendingDelete = id; renderOrders(); return; }
+    if (act === "cancel-delete") { pendingDelete = null; renderOrders(); return; }
+    b.disabled = true;
+    if (act === "confirm-delete") {
+      pendingDelete = null;
+      db.doc("orders/" + id).delete().catch(function () { $("#load-msg").textContent = "La suppression a échoué."; });
+    }
+  });
+
+  $("#orders-body").addEventListener("change", function (e) {
+    var s = e.target.closest(".state-select");
+    if (!s || !db) return;
+    var id = s.dataset.id, state = s.value;
+    var o = orders.find(function (x) { return x.id === id; });
+    s.className = "state-select pill " + stateClass(state);
+    var patch = { state: state, deliveredDate: state === "Livrée" ? ((o && o.deliveredDate) || today()) : "" };
+    s.blur();
+    db.doc("orders/" + id).update(patch).catch(function () {
+      $("#load-msg").textContent = "Le changement d'état a échoué. Réessaie dans un instant.";
+      renderOrders();
+    });
+  });
+
+  $("#orders-body").addEventListener("focusout", function () {
+    if (ordersDirty) { ordersDirty = false; setTimeout(renderOrders, 0); }
+  });
+
+  $("#stock-grid").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cell")) e.target.blur();
+  });
+  $("#stock-grid").addEventListener("change", function (e) {
+    var inp = e.target.closest(".cell");
+    if (!inp || !db || !canWrite) return;
+    var id = inp.dataset.id, f = inp.dataset.f, raw = inp.value.trim(), val = null;
+    var cur = stock.find(function (s) { return s.id === id; });
+    if (raw !== "") {
+      val = parsePrice(raw);
+      if (val === null) {
+        setStockMsg("Valeur invalide : écris un nombre, par exemple 1,5.");
+        inp.value = fmtCell(cur ? cur[f] : null, f);
+        return;
+      }
+    }
+    setStockMsg("");
+    inp.value = fmtCell(val, f);
+    var patch = {};
+    patch[f] = val;
+    writing[id] = (writing[id] || Promise.resolve()).then(function () {
+      return db.doc("stock/" + id).update(patch);
+    }).catch(function () {
+      setStockMsg("La modification n'a pas pu être enregistrée. Réessaie dans un instant.");
+      fillStock();
+    });
+  });
+  $("#stock-grid").addEventListener("focusout", function () {
+    if (stockDirty) { stockDirty = false; setTimeout(renderStock, 0); }
+  });
+
+  $("#clear-examples").addEventListener("click", function () {
+    if (!db) return;
+    var btn = this;
+    btn.disabled = true;
+    Promise.all(orders.filter(function (o) { return o.example; }).map(function (o) {
+      return db.doc("orders/" + o.id).delete();
+    })).catch(function () { $("#load-msg").textContent = "Certains exemples n'ont pas pu être supprimés."; })
+      .then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- data ---------- */
+  showView();
+  renderTreasury();
+
+  /* Quand une nouvelle semaine commence, la vue qui suivait la semaine en cours passe à la nouvelle. */
+  setInterval(function () {
+    var cw = weekStartOf(today());
+    if (cw === curWeek) return;
+    var follow = selWeek === curWeek;
+    curWeek = cw;
+    if (follow) selWeek = cw;
+    renderTreasury();
+  }, 60000);
+
+  var timer = setTimeout(function () {
+    if (!loaded) {
+      $("#load-msg").textContent = "Les données ne répondent pas encore. Elles s'afficheront dès que la connexion revient.";
+    }
+  }, 10000);
+
+  function start() {
+    Promise.all([
+      claude.use("db"),
+      claude.use("user").catch(function () { return null; })
+    ]).then(function (res) {
+      db = res[0];
+      var user = res[1];
+      if (!db) {
+        clearTimeout(timer);
+        loaded = true;
+        $("#orders-body").innerHTML = '<tr><td class="empty" colspan="10">Les commandes ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
+        $("#form-panel").hidden = true;
+        return;
+      }
+      var perm = user && user.can ? user.can("data.write") : Promise.resolve(null);
+      return Promise.resolve(perm).catch(function () { return null; }).then(function (can) {
+        canWrite = can !== false;
+        applyEqPerm();
+        db.collection("equipment").onSnapshot(function (snap) {
+          eqPrices = {};
+          snap.docs.forEach(function (d) {
+            var pr = d.data().price;
+            if (pr != null) eqPrices[d.id] = pr;
+          });
+          fillEq();
+        }, function () { setEqMsg("Les prix n'ont pas pu être chargés pour le moment."); });
+        if (!canWrite) {
+          $("#form-panel").hidden = true;
+          $("#load-msg").textContent = "Lecture seule : tu peux consulter les commandes mais pas les modifier.";
+        }
+        db.collection("stock").orderBy("order").onSnapshot(function (snap) {
+          stock = snap.docs.map(function (d) {
+            var o = Object.assign({}, d.data());
+            o.id = d.id;
+            return o;
+          });
+          if (!snap.metadata.fromCache || snap.docs.length) { stockLoaded = true; renderStock(); }
+        }, function () {
+          stockLoaded = true;
+          $("#stock-grid").innerHTML = "<div class=\"panel\"><p class=\"empty\">Impossible de charger l'inventaire pour le moment.</p></div>";
+        });
+        db.collection("orders").orderBy("createdAt", "desc").onSnapshot(function (snap) {
+          orders = snap.docs.map(function (d) {
+            var o = Object.assign({}, d.data());
+            o.id = d.id;
+            return o;
+          });
+          if (!snap.metadata.fromCache || snap.docs.length) { loaded = true; clearTimeout(timer); }
+          if (!snap.metadata.fromCache) $("#load-msg").textContent = canWrite ? "" : "Lecture seule : tu peux consulter les commandes mais pas les modifier.";
+          renderAll();
+        }, function () {
+          clearTimeout(timer);
+          loaded = true;
+          $("#orders-body").innerHTML = '<tr><td class="empty" colspan="10">Impossible de charger les commandes pour le moment.</td></tr>';
+        });
+      });
+    });
+  }
+  if (window.claude && claude.use) start();
+  else $("#orders-body").innerHTML = '<tr><td class="empty" colspan="10">Les commandes ne sont pas disponibles ici.</td></tr>';
+})();
+</script>
+</body>
+</html>
