@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Trésorie Clan Ghoruk</title>
+<title>Parchemin Clan Ghoruk</title>
 <meta name="description" content="Trésorie du Clan Ghoruk : suivi de commandes, d'inventaire et de trésorerie, en style médiéval nordique avec parchemin et bronze. On inscrit les achats et ventes de chaque membre, on tient l'inventaire par catégorie (armes, minerais, potions, nourritures…) en ajoutant des objets avec leur nom et leur quantité, on consulte des cartes illustrées d'armes et d'armures d'orichalque rangées par catégorie, et un graphique résume revenus et dépenses semaine par semaine.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>
@@ -201,7 +201,7 @@
   .intro { text-align: center; color: #cdbf9a; font-style: italic; margin: 0 0 6px; }
   #stock-msg, #eq-msg { color: #f0b3a8; text-align: center; margin: 0 0 12px; }
   #stock-msg:empty, #eq-msg:empty { margin: 0; }
-  #stock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 600px), 1fr)); gap: 22px; align-items: start; }
+  #stock-grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
   #stock-grid .panel + .panel { margin-top: 0; }
   #stock-grid > .panel { min-width: 0; }
   #stock-grid .panel-head { margin-bottom: 14px; }
@@ -230,6 +230,16 @@
   .t-stock tr.dragging { opacity: 0.4; }
   .t-stock tr.drop-before td { box-shadow: inset 0 3px 0 #8a6a2b; }
   .t-stock tr.drop-after td { box-shadow: inset 0 -3px 0 #8a6a2b; }
+  .cat-h { margin: 0; width: 100%; }
+  .cat-toggle { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 2px 0; background: none; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+  .cat-toggle .cat-name { flex: 1; min-width: 0; }
+  .cat-toggle .count { font-family: var(--font-body); font-size: 0.95rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .cat-toggle .chev { display: inline-block; width: 1em; color: var(--bronze-deep); transition: transform 0.15s ease; transform: rotate(90deg); }
+  .cat.is-closed .cat-toggle .chev { transform: none; }
+  .cat-toggle:hover .cat-name { text-decoration: underline; text-decoration-color: var(--bronze); text-underline-offset: 4px; }
+  .cat-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  #stock-grid .cat.is-closed .panel-head { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+  @media (prefers-reduced-motion: reduce) { .cat-toggle .chev { transition: none; } }
   .stock-foot { display: flex; justify-content: flex-start; margin-top: 12px; }
   .t-stock td.empty { padding: 18px 12px; }
   input.cell[type="text"]:hover { border-color: #a8925c; }
@@ -294,7 +304,7 @@
 <body>
 <div class="wrap">
   <header class="banner">
-    <h1>Trésorie Clan Ghoruk</h1>
+    <h1>Parchemin Clan Ghoruk</h1>
     <div class="orn" role="presentation"></div>  </header>
 
   <div class="tabs" role="tablist">
@@ -409,7 +419,7 @@
         </div>
         <div class="field">
           <label for="c-state">État</label>
-          <select id="c-state"><option>En cours</option><option>Signé</option><option>Annulé</option></select>
+          <select id="c-state"><option>En cours</option><option>Signée</option><option>Annulé</option></select>
         </div>
         <div class="field">
           <label for="c-remise">Date de remise du contrat</label>
@@ -1098,6 +1108,8 @@
   var STOCK_ALIAS = { combustibles: "bois" };
   var STOCK_FIELDS = [["qty", "Quantité"]];
   var pendingFocus = null;
+  var catOpen = {};
+  try { catOpen = JSON.parse(localStorage.getItem("ghoruk-cats-open") || "{}") || {}; } catch (e) { catOpen = {}; }
 
   function fmtCell(v, f) {
     if (v == null || v === "") return "";
@@ -1143,13 +1155,17 @@
       var body = items.length
         ? items.map(stockRow).join("")
         : '<tr><td class="empty" colspan="' + cols + '">Rien dans cette catégorie pour le moment.</td></tr>';
-      return '<section class="panel" id="cat-' + c[0] + '"><div class="panel-head"><h2>' + esc(c[1]) + "</h2></div>" +
-        '<div class="scroll"><table class="t-stock"><thead><tr>' + (canWrite ? '<th class="col-grip"><span class="sr-only">Déplacer</span></th>' : "") + '<th>Objet</th>' +
+      var open = !!catOpen[c[0]];
+      return '<section class="panel cat' + (open ? "" : " is-closed") + '" id="cat-' + c[0] + '"><div class="panel-head"><h2 class="cat-h">' +
+        '<button type="button" class="cat-toggle" data-cat="' + c[0] + '" aria-expanded="' + open + '" aria-controls="cat-' + c[0] + '-body">' +
+        '<span class="chev" aria-hidden="true">▸</span><span class="cat-name">' + esc(c[1]) + '</span>' +
+        '<span class="count">' + (items.length ? items.length + (items.length > 1 ? " objets" : " objet") : "vide") + "</span></button></h2></div>" +
+        '<div class="cat-body" id="cat-' + c[0] + '-body"' + (open ? "" : " hidden") + '><div class="scroll"><table class="t-stock"><thead><tr>' + (canWrite ? '<th class="col-grip"><span class="sr-only">Déplacer</span></th>' : "") + '<th>Objet</th>' +
         '<th class="num">Quantité</th>' + (canWrite ? '<th class="num">Prélever</th><th class="num">Ajout</th>' : "") +
         (canWrite ? '<th class="col-del"><span class="sr-only">Supprimer</span></th>' : "") + "</tr></thead><tbody>" +
         body + "</tbody></table></div>" +
         (canWrite ? '<div class="stock-foot"><button type="button" class="btn small stock-add" data-cat="' + c[0] + '">+ Ajouter un objet</button></div>' : "") +
-        "</section>";
+        "</div></section>";
     }).join("");
     fillStock();
     tryFocusNew();
@@ -1217,7 +1233,7 @@
 
   /* ---------- équipement d'orichalque ---------- */
   var EQ_CATS = [["armes", "Armes"], ["torse", "Torse"], ["casques", "Casques"], ["gants", "Gants"], ["bottes", "Bottes"], ["boucliers", "Boucliers"]];
-  var EQ_SUBS = ["Une main", "Deux mains", "Dagues", "Arcs"];
+  var EQ_SUBS = ["Une main", "Deux mains", "Arcs"];
   var EQ = [
     ["Hache orque", "hache-orque", "armes", "Une main", "Acier orque sombre aux arêtes tranchantes. Se manie d'une main et mord profondément."],
     ["Masse orque", "masse-orque", "armes", "Une main", "Acier orque sombre aux arêtes tranchantes. Se manie d'une main et assomme à travers le casque."],
@@ -1225,7 +1241,7 @@
     ["Espadon orque", "espadon-orque", "armes", "Deux mains", "Acier orque sombre aux arêtes tranchantes. Se manie à deux mains et tranche large."],
     ["Hache d'armes orque", "hache-armes-orque", "armes", "Deux mains", "Acier orque sombre aux arêtes tranchantes. Se manie à deux mains ; chaque coup peut fendre un bouclier."],
     ["Marteau d'armes orque", "marteau-armes-orque", "armes", "Deux mains", "Acier orque sombre aux arêtes tranchantes. Se manie à deux mains et écrase tout sur son passage."],
-    ["Dague orque", "dague-orque", "armes", "Dagues", "Acier orque sombre aux arêtes tranchantes. Courte et vive, faite pour frapper vite et de près."],
+    ["Dague orque", "dague-orque", "armes", "Une main", "Acier orque sombre aux arêtes tranchantes. Courte et vive, faite pour frapper vite et de près."],
     ["Arc orque", "arc-orque", "armes", "Arcs", "Acier orque sombre aux arêtes tranchantes. Tendu avec une bonne corde, il porte loin et juste."],
     ["Carquois de flèches orque", "carquois-fleches-orque", "armes", "Arcs", "Cuir et acier orques. Garde les flèches à portée de main pour tirer sans perdre un instant."],
     ["Armure orque", "armure-orque", "torse", "Lourdes", "Acier orque sombre aux arêtes tranchantes. Couvre le torse et les épaules, là où les coups portent le plus souvent."],
@@ -1692,6 +1708,17 @@
     });
   });
   $("#stock-grid").addEventListener("click", function (e) {
+    var tg = e.target.closest(".cat-toggle");
+    if (tg) {
+      var key = tg.dataset.cat, sec = tg.closest(".cat"), body = document.getElementById("cat-" + key + "-body");
+      var nowOpen = tg.getAttribute("aria-expanded") !== "true";
+      catOpen[key] = nowOpen;
+      try { localStorage.setItem("ghoruk-cats-open", JSON.stringify(catOpen)); } catch (x) {}
+      tg.setAttribute("aria-expanded", String(nowOpen));
+      sec.classList.toggle("is-closed", !nowOpen);
+      body.hidden = !nowOpen;
+      return;
+    }
     if (!db || !canWrite) return;
     var add = e.target.closest(".stock-add");
     if (add) {
