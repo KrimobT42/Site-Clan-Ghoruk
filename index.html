@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trésorie Clan Ghoruk</title>
-<meta name="description" content="Trésorie du Clan Ghoruk : suivi de commandes, d'inventaire et de trésorerie, en style médiéval nordique avec parchemin et bronze. On inscrit les achats et ventes de chaque membre, on modifie prix et quantités des matières, on consulte des cartes illustrées d'armes et d'armures d'orichalque rangées par catégorie, et un graphique résume revenus et dépenses semaine par semaine.">
+<meta name="description" content="Trésorie du Clan Ghoruk : suivi de commandes, d'inventaire et de trésorerie, en style médiéval nordique avec parchemin et bronze. On inscrit les achats et ventes de chaque membre, on tient l'inventaire par catégorie (armes, minerais, potions, nourritures…) en ajoutant des objets avec leur nom et leur quantité, on consulte des cartes illustrées d'armes et d'armures d'orichalque rangées par catégorie, et un graphique résume revenus et dépenses semaine par semaine.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>
   /* Layout: bannière centrée sur fond de pierre sombre, panneaux de parchemin cerclés de bronze, bandeaux de fer pour les tableaux. */
@@ -137,7 +137,7 @@
     background: var(--bandc); color: var(--gold); border-bottom: 2px solid var(--bronze);
     font-family: var(--font-display); font-weight: 600; font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase;
   }
-  #t-orders { --bandc: var(--moss); }
+  #t-orders, #t-contracts { --bandc: var(--moss); }
   #t-tres, #t-weeks { --bandc: var(--wine); }
   tbody tr:nth-child(even) td { background: rgba(120,95,40,0.10); }
   tbody tr:last-child td { border-bottom: 0; }
@@ -153,6 +153,16 @@
   tbody tr.is-cancel td.num { color: var(--ink-soft); text-decoration: line-through; }
   .example-tag { margin-left: 6px; font-size: 0.75rem; color: var(--ink-soft); border: 1px dashed var(--parchment-line); border-radius: 2px; padding: 0 5px; }
   .acts { display: flex; gap: 6px; }
+  input.inl { padding: 5px 8px; background: #f8efce; border: 1px solid #cdb97f; border-radius: 2px; font: inherit; font-size: 0.95rem; color: var(--ink); }
+  input.inl:hover { border-color: #a8925c; }
+  input.inl:focus { background: #fffaf0; border-color: var(--focus); }
+  input.inl[type="date"] { width: 142px; }
+  input.inl.note-inl { width: 100%; min-width: 170px; }
+  td.note-td { white-space: normal; min-width: 180px; }
+  select.inl-sel { width: auto; padding: 5px 8px; background: #f8efce; border: 1px solid #cdb97f; border-radius: 2px; font: inherit; font-size: 0.95rem; color: var(--ink); }
+  input.inl[type="number"] { width: 72px; }
+  .dur { display: flex; align-items: center; gap: 6px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 16px; border: 1px solid var(--bronze); border-radius: 2px; overflow: hidden; background: rgba(255,255,255,0.18); }
   .total { padding: 14px 16px; border-right: 1px solid var(--parchment-line); }
@@ -160,6 +170,9 @@
   .total .k { font-family: var(--font-display); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
   .total .v { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
   .pos { color: var(--pos); } .neg { color: var(--neg); }
+  .totals.treasure { margin-bottom: 0; }
+  .total.big { background: rgba(180,138,69,0.18); }
+  .total.big .v { font-size: 1.85rem; }
   .note { color: var(--ink-soft); font-size: 0.95rem; font-style: italic; margin: 14px 0 0; }
 
   .weeknav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -190,6 +203,7 @@
   #stock-msg:empty, #eq-msg:empty { margin: 0; }
   #stock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 22px; align-items: start; }
   #stock-grid .panel + .panel { margin-top: 0; }
+  #stock-grid > .panel { min-width: 0; }
   #stock-grid .panel-head { margin-bottom: 14px; }
   .t-stock { --bandc: var(--steel); }
   .t-stock th { white-space: normal; }
@@ -199,6 +213,15 @@
     width: 92px; text-align: right; padding: 5px 8px; background: #f8efce; border: 1px solid #cdb97f; border-radius: 2px;
     font-variant-numeric: lining-nums tabular-nums;
   }
+  .t-stock input.cell[type="text"]:not(.name-cell) { width: 90px; }
+  input.cell.name-cell[type="text"] { width: 100%; min-width: 170px; text-align: left; font-family: var(--font-body); font-size: 1rem; }
+  .t-stock .scroll, #stock-grid .scroll { position: relative; }
+  .t-stock th.col-del, .t-stock td.col-del { width: 1%; padding-left: 2px; padding-right: 6px; text-align: center; }
+  .stock-del { font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; line-height: 1; cursor: pointer; color: var(--neg); background: transparent; border: 1px solid transparent; border-radius: 2px; padding: 6px 7px; }
+  .stock-del:hover, .stock-del:focus-visible, .stock-del.armed { border-color: var(--neg); }
+  .stock-del.armed { background: rgba(140,40,30,0.12); font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase; }
+  .stock-foot { display: flex; justify-content: flex-start; margin-top: 12px; }
+  .t-stock td.empty { padding: 18px 12px; }
   input.cell[type="text"]:hover { border-color: #a8925c; }
   input.cell[type="text"]:focus { background: #fffaf0; border-color: var(--focus); }
   input.cell[type="text"][readonly] { background: transparent; border-color: transparent; }
@@ -256,7 +279,7 @@
   .foot .orn { margin-bottom: 12px; }
   @media (prefers-reduced-motion: no-preference) { .tab, .btn { transition: filter 0.15s; } .btn:hover:not(:disabled), .tab:hover { filter: brightness(1.1); } }
 </style>
-<style>html,body{margin:0}</style>
+<style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
 <div class="wrap">
@@ -266,7 +289,8 @@
 
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab-commandes" data-view="commandes" aria-selected="true">Commandes</button>
-    <button class="tab" role="tab" id="tab-inventaire" data-view="inventaire" aria-selected="false">Inventaire ressources</button>
+    <button class="tab" role="tab" id="tab-contrats" data-view="contrats" aria-selected="false">Contrats</button>
+    <button class="tab" role="tab" id="tab-inventaire" data-view="inventaire" aria-selected="false">Inventaire</button>
     <button class="tab" role="tab" id="tab-equipement" data-view="equipement" aria-selected="false">Équipement d'Orichalque</button>
     <button class="tab" role="tab" id="tab-tresorerie" data-view="tresorerie" aria-selected="false">Trésorerie</button>
   </div>
@@ -304,8 +328,8 @@
           <input type="date" id="f-order-date" required>
         </div>
         <div class="field">
-          <label for="f-del-date">Date livrée</label>
-          <input type="date" id="f-del-date" disabled>
+          <label for="f-del-date">Date de livraison</label>
+          <input type="date" id="f-del-date">
         </div>
         <div class="field">
           <label for="f-delivery">Livraison</label>
@@ -314,6 +338,10 @@
         <div class="field">
           <label for="f-counterpart">Acheteur / Vendeur</label>
           <input type="text" id="f-counterpart" placeholder="Nom (facultatif)">
+        </div>
+        <div class="field">
+          <label for="f-note">Note</label>
+          <input type="text" id="f-note" placeholder="Note (facultatif)" maxlength="300">
         </div>
         <div class="field">
           <button class="btn" type="submit" id="f-submit">Ajouter la commande</button>
@@ -334,13 +362,86 @@
       <div class="scroll">
         <table id="t-orders">
           <thead><tr>
-            <th>Membre</th><th>Produit</th><th>État</th><th>Achat/Vente</th><th>Commande</th><th>Livrée</th>
-            <th class="num">Prix</th><th>Livraison</th><th>Acheteur / Vendeur</th><th id="th-actions"></th>
+            <th>Membre</th><th>Produit</th><th>État</th><th>Achat/Vente</th><th>Commande</th><th>Date de livraison</th>
+            <th class="num">Prix</th><th>Livraison</th><th>Acheteur / Vendeur</th><th>Note</th><th id="th-actions"></th>
           </tr></thead>
-          <tbody id="orders-body"><tr><td class="empty" colspan="10">Chargement des commandes…</td></tr></tbody>
+          <tbody id="orders-body"><tr><td class="empty" colspan="11">Chargement des commandes…</td></tr></tbody>
         </table>
       </div>
       <p class="msg info" id="load-msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="view-contrats" hidden>
+    <div class="panel" id="c-form-panel">
+      <div class="panel-head"><h2>Nouveau contrat</h2></div>
+      <form class="order" id="c-form" autocomplete="off">
+        <div class="field">
+          <label for="c-member">Membre</label>
+          <input type="text" id="c-member" list="c-member-list" placeholder="Nom du membre" required>
+          <datalist id="c-member-list"></datalist>
+        </div>
+        <div class="field">
+          <label for="c-type">Type de contrat</label>
+          <select id="c-type"><option value="simple">Contrat simple</option><option value="longue">Contrat longue durée</option></select>
+        </div>
+        <div class="field">
+          <label for="c-price" id="c-price-lbl">Rémunération (Septimes)</label>
+          <input type="text" id="c-price" inputmode="decimal" placeholder="0" required>
+        </div>
+        <div class="field">
+          <label for="c-dur-mode">Durée</label>
+          <select id="c-dur-mode"><option value="indet">Durée indéterminée</option><option value="det">Durée déterminée</option></select>
+        </div>
+        <div class="field" id="c-days-field" hidden>
+          <label for="c-dur-days">Nombre de jours</label>
+          <input type="number" id="c-dur-days" min="1" step="1" inputmode="numeric" placeholder="1 ou plus">
+        </div>
+        <div class="field">
+          <label for="c-state">État</label>
+          <select id="c-state"><option>En cours</option><option>Signée</option><option>Annulé</option></select>
+        </div>
+        <div class="field">
+          <label for="c-remise">Date de remise du contrat</label>
+          <input type="date" id="c-remise" required>
+        </div>
+        <div class="field">
+          <label for="c-sign">Date de signature du contrat</label>
+          <input type="date" id="c-sign">
+        </div>
+        <div class="field">
+          <label for="c-resp">Nom des responsables</label>
+          <input type="text" id="c-resp" placeholder="Noms (facultatif)">
+        </div>
+        <div class="field">
+          <label for="c-note">Note</label>
+          <input type="text" id="c-note" placeholder="Note (facultatif)" maxlength="300">
+        </div>
+        <div class="field">
+          <button class="btn" type="submit" id="c-submit">Ajouter un contrat</button>
+        </div>
+      </form>
+      <p class="msg" id="c-form-msg" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Contrats</h2>
+        <div class="toolbar">
+          <label class="check" for="c-filter">Membre</label>
+          <select id="c-filter"><option value="">Tous</option></select>
+        </div>
+      </div>
+      <div class="scroll">
+        <table id="t-contracts">
+          <thead><tr>
+            <th>Membre</th><th>Type de contrat</th><th>Durée</th><th>État</th><th>Remise du contrat</th><th>Signature du contrat</th>
+            <th class="num">Rémunération</th><th>Responsables</th><th>Note</th><th id="c-th-actions"></th>
+          </tr></thead>
+          <tbody id="contracts-body"><tr><td class="empty" colspan="10">Chargement des contrats…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="msg info" id="c-load-msg" role="status" aria-live="polite"></p>
     </div>
   </section>
 
@@ -356,10 +457,15 @@
   </section>
 
   <section id="view-tresorerie" hidden>
+    <div class="panel" id="treasure-panel">
+      <div class="panel-head"><h2>Trésor du clan</h2><span class="week-label" id="treasure-since"></span></div>
+      <div class="totals treasure" id="treasure-totals"></div>
+    </div>
+
     <div class="panel">
       <div class="panel-head">
         <h2>Trésorerie</h2>
-        <label class="check" for="only-delivered"><input type="checkbox" id="only-delivered"> Compter seulement les commandes livrées</label>
+        <label class="check" for="only-delivered"><input type="checkbox" id="only-delivered"> Compter seulement les commandes livrées et les contrats signés</label>
       </div>
       <div class="weeknav">
         <button class="btn ghost small" type="button" id="week-prev" aria-label="Semaine précédente">←</button>
@@ -369,7 +475,7 @@
       </div>
       <div class="totals" id="totals"></div>
       <div class="legend">
-        <span><i class="sw rev"></i>Revenu (ventes)</span>
+        <span><i class="sw rev"></i>Revenu (ventes et contrats)</span>
         <span><i class="sw dep"></i>Dépense (achats)</span>
         <span>En Septimes, par membre</span>
       </div>
@@ -378,13 +484,13 @@
       <div class="scroll">
         <table id="t-tres">
           <thead><tr>
-            <th>Membre</th><th class="num">Revenu (ventes)</th><th class="num">Dépense (achats)</th><th class="num">Solde</th><th class="num">Commandes</th><th></th>
+            <th>Membre</th><th class="num">Revenu (ventes et contrats)</th><th class="num">Dépense (achats)</th><th class="num">Solde</th><th class="num">Opérations</th><th></th>
           </tr></thead>
           <tbody id="tres-body"></tbody>
           <tfoot id="tres-foot"></tfoot>
         </table>
       </div>
-      <p class="note">Une vente va dans Revenu, un achat va dans Dépense. Chaque nouvelle commande met ce tableau à jour. Les commandes annulées ne sont pas comptées.</p>
+      <p class="note">Une vente va dans Revenu, un achat va dans Dépense. Un contrat simple ajoute sa rémunération une seule fois au Revenu, dans la semaine de sa signature (ou de sa remise s'il n'est pas encore signé). Un contrat longue durée l'ajoute chaque semaine : le jour de départ, puis tous les 7 jours, pendant la durée choisie, ou sans fin si elle est indéterminée. Les commandes et contrats annulés ne sont pas comptés.</p>
     </div>
 
     <div class="panel">
@@ -392,7 +498,7 @@
       <div class="scroll">
         <table id="t-weeks">
           <thead><tr>
-            <th>Semaine</th><th class="num">Revenu (ventes)</th><th class="num">Dépense (achats)</th><th class="num">Solde</th><th class="num">Commandes</th><th></th>
+            <th>Semaine</th><th class="num">Revenu (ventes et contrats)</th><th class="num">Dépense (achats)</th><th class="num">Solde</th><th class="num">Opérations</th><th></th>
           </tr></thead>
           <tbody id="weeks-body"></tbody>
           <tfoot id="weeks-foot"></tfoot>
@@ -413,12 +519,12 @@
 (function () {
   if (window.claude) return;
   var KEY = "ghoruk-db-v1";
-  var SEED_STOCK = {"comb-bois": {"buy": 0.2, "category": "combustibles", "name": "Bois", "order": 305, "qty": null, "sell": null}, "comb-briquette": {"buy": 3, "category": "combustibles", "name": "Charbon en Briquette x1", "order": 303, "qty": null, "sell": null}, "comb-charbon-pauvre": {"buy": 0.6, "category": "combustibles", "name": "Charbon Pauvre x1", "order": 301, "qty": null, "sell": null}, "comb-charbon": {"buy": 1.2, "category": "combustibles", "name": "Charbon x1", "order": 302, "qty": null, "sell": null}, "comb-coke": {"buy": 4, "category": "combustibles", "name": "Coke de Charbon x1", "order": 304, "qty": null, "sell": null}, "cuir-bande": {"buy": 1.25, "category": "cuirs", "name": "Bande de cuir", "order": 402, "qty": null, "sell": null}, "cuir-lins": {"buy": null, "category": "cuirs", "name": "Lins", "order": 403, "qty": null, "sell": null}, "cuir-transforme": {"buy": 5, "category": "cuirs", "name": "Cuir (transformé)", "order": 401, "qty": null, "sell": null}, "ling-acier": {"buy": null, "category": "lingots", "name": "Acier", "order": 203, "qty": null, "sell": null}, "ling-argent": {"buy": null, "category": "lingots", "name": "Argent", "order": 204, "qty": null, "sell": null}, "ling-corindon": {"buy": null, "category": "lingots", "name": "Corindon", "order": 202, "qty": null, "sell": null}, "ling-dwemer": {"buy": null, "category": "lingots", "name": "Dwemer", "order": 211, "qty": null, "sell": null}, "ling-ebonite": {"buy": null, "category": "lingots", "name": "Ebonite", "order": 209, "qty": null, "sell": null}, "ling-fer": {"buy": null, "category": "lingots", "name": "Fer", "order": 201, "qty": null, "sell": null}, "ling-malachite": {"buy": null, "category": "lingots", "name": "Malachite", "order": 210, "qty": null, "sell": null}, "ling-or": {"buy": null, "category": "lingots", "name": "Or", "order": 205, "qty": null, "sell": null}, "ling-orichalque": {"buy": null, "category": "lingots", "name": "Orichalque", "order": 206, "qty": null, "sell": null}, "ling-pierre-lune": {"buy": null, "category": "lingots", "name": "Pierre de lune", "order": 207, "qty": null, "sell": null}, "ling-vif-argent": {"buy": null, "category": "lingots", "name": "Vif-argent", "order": 208, "qty": null, "sell": null}, "min-argent": {"buy": 1.5, "category": "minerais", "name": "Minerai d'argent", "order": 103, "qty": null, "sell": null}, "min-corindon": {"buy": 0.4, "category": "minerais", "name": "Minerai de Corindon", "order": 102, "qty": null, "sell": null}, "min-ebonite": {"buy": 2000, "category": "minerais", "name": "Minerai d'ébonite", "order": 108, "qty": null, "sell": null}, "min-fer": {"buy": 0.4, "category": "minerais", "name": "Minerai de fer", "order": 101, "qty": null, "sell": null}, "min-malachite": {"buy": 600, "category": "minerais", "name": "Malachite brute", "order": 109, "qty": null, "sell": null}, "min-or": {"buy": 1.5, "category": "minerais", "name": "Minerai d'or", "order": 104, "qty": null, "sell": null}, "min-orichalque": {"buy": 4, "category": "minerais", "name": "Minerai d'orichalque", "order": 105, "qty": null, "sell": null}, "min-pierre-lune": {"buy": 16, "category": "minerais", "name": "Pierre de lune brut", "order": 106, "qty": null, "sell": null}, "min-vif-argent": {"buy": 18, "category": "minerais", "name": "Minerai de vif-argent", "order": 107, "qty": null, "sell": null}};
+  var OLD_IDS = ["comb-bois", "comb-briquette", "comb-charbon", "comb-charbon-pauvre", "comb-coke", "cuir-bande", "cuir-lins", "cuir-transforme", "ling-acier", "ling-argent", "ling-corindon", "ling-dwemer", "ling-ebonite", "ling-fer", "ling-malachite", "ling-or", "ling-orichalque", "ling-pierre-lune", "ling-vif-argent", "min-argent", "min-corindon", "min-ebonite", "min-fer", "min-malachite", "min-or", "min-orichalque", "min-pierre-lune", "min-vif-argent"];
   var mem = null, listeners = [];
   function iso(offset) { var d = new Date(); d.setDate(d.getDate() + offset); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function seed() {
     var s = { stock: {}, orders: {}, equipment: {} };
-    Object.keys(SEED_STOCK).forEach(function (k) { s.stock[k] = SEED_STOCK[k]; });
+    s._v2 = true;
     var now = Date.now();
     s.orders["ex-vente"] = { member: "Exemple", product: "Lingot de fer", kind: "Vente", price: 500, state: "Livrée", orderDate: iso(-1), deliveredDate: iso(0), delivery: "Sur place", counterpart: "", example: true, createdAt: now - 2000 };
     s.orders["ex-achat"] = { member: "Exemple", product: "Peaux de cuir", kind: "Achat", price: 120, state: "En cours", orderDate: iso(0), deliveredDate: "", delivery: "Livraison", counterpart: "", example: true, createdAt: now - 1000 };
@@ -428,6 +534,7 @@
     if (mem) return mem;
     try { var raw = localStorage.getItem(KEY); if (raw) { mem = JSON.parse(raw); } } catch (e) {}
     if (!mem) { mem = seed(); save(); }
+    if (!mem._v2) { mem._v2 = true; OLD_IDS.forEach(function (k) { if (mem.stock) delete mem.stock[k]; }); save(); }
     return mem;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
@@ -551,7 +658,7 @@
 
   /* ---------- navigation ---------- */
   function showView() {
-    var views = ["commandes", "inventaire", "equipement", "tresorerie"];
+    var views = ["commandes", "contrats", "inventaire", "equipement", "tresorerie"];
     var v = views.indexOf(location.hash.slice(1)) > -1 ? location.hash.slice(1) : "commandes";
     views.forEach(function (n) {
       $("#view-" + n).hidden = n !== v;
@@ -567,9 +674,7 @@
   $("#f-order-date").value = today();
   $("#f-state").addEventListener("change", function () {
     var d = $("#f-del-date");
-    d.disabled = this.value !== "Livrée";
-    if (!d.disabled && !d.value) d.value = today();
-    if (d.disabled) d.value = "";
+    if (this.value === "Livrée" && !d.value) d.value = today();
   });
 
   function knownMembers() {
@@ -605,7 +710,8 @@
       price: price,
       state: state,
       orderDate: $("#f-order-date").value || today(),
-      deliveredDate: state === "Livrée" ? ($("#f-del-date").value || today()) : "",
+      deliveredDate: $("#f-del-date").value || (state === "Livrée" ? today() : ""),
+      note: $("#f-note").value.trim(),
       delivery: $("#f-delivery").value,
       counterpart: $("#f-counterpart").value.trim(),
       createdAt: Date.now()
@@ -618,6 +724,7 @@
       $("#f-product").value = "";
       $("#f-price").value = "";
       $("#f-counterpart").value = "";
+      $("#f-note").value = "";
       $("#f-product").focus();
     }).catch(function (err) {
       setFormMsg(err && err.code === "quota_exceeded"
@@ -655,8 +762,8 @@
   function renderOrders() {
     var body = $("#orders-body");
     var ae = document.activeElement;
-    if (ae && ae.classList && ae.classList.contains("state-select") && body.contains(ae)) { ordersDirty = true; return; }
-    var cols = canWrite ? 10 : 9;
+    if (ae && body.contains(ae) && /^(SELECT|INPUT)$/.test(ae.tagName)) { ordersDirty = true; return; }
+    var cols = canWrite ? 11 : 10;
     $("#th-actions").hidden = !canWrite;
     var list = orders.filter(function (o) { return !memberFilter || o.member === memberFilter; });
     if (!loaded) return;
@@ -682,10 +789,11 @@
           "<td>" + (canWrite ? stateSelect(o) : statePill(o.state)) + "</td>" +
           "<td>" + kindPill(o.kind) + "</td>" +
           "<td>" + fmtDate(o.orderDate) + "</td>" +
-          "<td>" + fmtDate(o.deliveredDate) + "</td>" +
+          "<td>" + (canWrite ? '<input type="date" class="inl" data-id="' + esc(o.id) + '" data-f="deliveredDate" value="' + esc(o.deliveredDate || "") + '" aria-label="Date de livraison : ' + esc(o.product) + '">' : fmtDate(o.deliveredDate)) + "</td>" +
           '<td class="num">' + septimes(Number(o.price) || 0) + "</td>" +
           "<td>" + esc(o.delivery) + "</td>" +
-          "<td>" + (esc(o.counterpart) || "—") + "</td>" + acts + "</tr>";
+          "<td>" + (esc(o.counterpart) || "—") + "</td>" +
+          '<td class="note-td">' + (canWrite ? '<input type="text" class="inl note-inl" maxlength="300" placeholder="—" data-id="' + esc(o.id) + '" data-f="note" value="' + esc(o.note || "") + '" aria-label="Note : ' + esc(o.product) + '">' : (esc(o.note) || "—")) + "</td>" + acts + "</tr>";
       }).join("");
     }
     $("#clear-examples").hidden = !canWrite || !orders.some(function (o) { return o.example; });
@@ -693,19 +801,62 @@
 
   function signed(n) { return (n > 0 ? "+" : "") + septimes(n); }
 
+  /* Une ligne par opération comptée : commandes, contrats simples (une fois) et contrats longue durée (chaque semaine). */
+  function treasuryEntries() {
+    var out = [];
+    orders.forEach(function (o) {
+      if (o.state === "Annulé") return;
+      if (onlyDelivered && o.state !== "Livrée") return;
+      var w = weekStartOf(o.orderDate);
+      if (!w) return;
+      var p = Number(o.price) || 0;
+      out.push({ member: o.member, week: w, rev: o.kind === "Vente" ? p : 0, dep: o.kind === "Vente" ? 0 : p });
+    });
+    (contracts || []).forEach(function (c) {
+      if (c.state === "Annulé") return;
+      if (onlyDelivered && c.state !== "Signée") return;
+      var start = c.signDate || c.remiseDate;
+      if (!start) return;
+      var amt = Number(c.price) || 0;
+      if (c.type !== "longue") {
+        out.push({ member: c.member, week: weekStartOf(start), rev: amt, dep: 0 });
+        return;
+      }
+      var days = Number(c.durationDays) > 0 ? Number(c.durationDays) : 0;
+      var count = days ? Math.ceil(days / 7) : 2000;
+      for (var k = 0; k < count; k++) {
+        var w2 = weekStartOf(addDays(start, 7 * k));
+        if (w2 > curWeek) break;
+        out.push({ member: c.member, week: w2, rev: amt, dep: 0 });
+      }
+    });
+    return out;
+  }
+
+  /* Cumul de toutes les semaines */
+  function renderTreasure() {
+    var all = treasuryEntries(), rev = 0, dep = 0, wrev = 0, wdep = 0;
+    all.forEach(function (e) {
+      rev += e.rev; dep += e.dep;
+      if (e.week === curWeek) { wrev += e.rev; wdep += e.dep; }
+    });
+    var bal = rev - dep;
+    $("#treasure-since").textContent = "Gains et dépenses : semaine " + weekLabel(curWeek) + ". Trésor : cumul de toutes les semaines.";
+    $("#treasure-totals").innerHTML =
+      '<div class="total"><div class="k">Gains de la semaine</div><div class="v">' + septimes(wrev) + "</div></div>" +
+      '<div class="total"><div class="k">Dépenses de la semaine</div><div class="v">' + septimes(wdep) + "</div></div>" +
+      '<div class="total big"><div class="k">Trésor total</div><div class="v ' + (bal < 0 ? "neg" : "pos") + '">' + signed(bal) + "</div></div>";
+  }
+
   function renderTreasury() {
     $("#week-label").innerHTML = "Semaine " + esc(weekLabel(selWeek)) + (selWeek === curWeek ? '<span class="tag">en cours</span>' : "");
     $("#week-next").disabled = selWeek >= curWeek;
     $("#week-now").disabled = selWeek === curWeek;
     var map = {};
-    orders.forEach(function (o) {
-      if (o.state === "Annulé") return;
-      if (onlyDelivered && o.state !== "Livrée") return;
-      if (weekStartOf(o.orderDate) !== selWeek) return;
-      var r = map[o.member] || (map[o.member] = { member: o.member, rev: 0, dep: 0, n: 0 });
-      var p = Number(o.price) || 0;
-      if (o.kind === "Vente") r.rev += p; else r.dep += p;
-      r.n += 1;
+    treasuryEntries().forEach(function (e) {
+      if (e.week !== selWeek) return;
+      var r = map[e.member] || (map[e.member] = { member: e.member, rev: 0, dep: 0, n: 0 });
+      r.rev += e.rev; r.dep += e.dep; r.n += 1;
     });
     var rows = Object.keys(map).map(function (k) { return map[k]; })
       .sort(function (a, b) { return b.rev - a.rev || a.member.localeCompare(b.member, "fr"); });
@@ -713,16 +864,17 @@
     rows.forEach(function (r) { rev += r.rev; dep += r.dep; n += r.n; });
     var bal = rev - dep;
     $("#totals").innerHTML =
-      '<div class="total"><div class="k">Revenus (ventes)</div><div class="v">' + septimes(rev) + "</div></div>" +
+      '<div class="total"><div class="k">Revenus (ventes et contrats)</div><div class="v">' + septimes(rev) + "</div></div>" +
       '<div class="total"><div class="k">Dépenses (achats)</div><div class="v">' + septimes(dep) + "</div></div>" +
       '<div class="total"><div class="k">Solde</div><div class="v ' + (bal < 0 ? "neg" : "pos") + '">' + signed(bal) + "</div></div>";
+    renderTreasure();
     renderChart(rows);
     renderWeeks();
     var body = $("#tres-body");
     if (!loaded) { body.innerHTML = ""; $("#tres-foot").innerHTML = ""; return; }
     if (!rows.length) {
       body.innerHTML = '<tr><td class="empty" colspan="6">' +
-        (orders.length ? (onlyDelivered ? "Aucune commande livrée cette semaine." : "Aucune commande comptée cette semaine.") : "Les totaux apparaîtront ici dès la première commande.") + "</td></tr>";
+        ((orders.length || contracts.length) ? (onlyDelivered ? "Rien de livré ou signé cette semaine." : "Rien n'est compté cette semaine.") : "Les totaux apparaîtront ici dès la première commande ou le premier contrat.") + "</td></tr>";
       $("#tres-foot").innerHTML = "";
       return;
     }
@@ -787,15 +939,9 @@
     var body = $("#weeks-body"), foot = $("#weeks-foot");
     if (!loaded) { body.innerHTML = ""; foot.innerHTML = ""; return; }
     var map = {};
-    orders.forEach(function (o) {
-      if (o.state === "Annulé") return;
-      if (onlyDelivered && o.state !== "Livrée") return;
-      var w = weekStartOf(o.orderDate);
-      if (!w) return;
-      var r = map[w] || (map[w] = { week: w, rev: 0, dep: 0, n: 0 });
-      var pr = Number(o.price) || 0;
-      if (o.kind === "Vente") r.rev += pr; else r.dep += pr;
-      r.n += 1;
+    treasuryEntries().forEach(function (e) {
+      var r = map[e.week] || (map[e.week] = { week: e.week, rev: 0, dep: 0, n: 0 });
+      r.rev += e.rev; r.dep += e.dep; r.n += 1;
     });
     if (!map[curWeek]) map[curWeek] = { week: curWeek, rev: 0, dep: 0, n: 0 };
     var rows = Object.keys(map).sort().reverse().map(function (k) { return map[k]; });
@@ -820,9 +966,14 @@
   }
 
   /* ---------- inventaire ---------- */
-  var STOCK_TITLES = { minerais: "Minéraux bruts", lingots: "Lingots", combustibles: "Combustibles", cuirs: "Cuirs / Peaux & Lins" };
-  var STOCK_ORDER = ["minerais", "lingots", "combustibles", "cuirs"];
-  var STOCK_FIELDS = [["buy", "Prix d'achat"], ["sell", "Prix de revente"], ["qty", "Quantité"]];
+  var STOCK_CATS = [
+    ["armes", "Armes"], ["armures", "Armures"], ["bois", "Bois / Charbons"], ["minerais", "Minerais"],
+    ["lingots", "Lingots"], ["cuirs", "Cuirs"], ["alchimie", "Alchimie"], ["potion", "Potions"],
+    ["enchantement", "Enchantement"], ["nourritures", "Nourritures"], ["vetements", "Vêtements / Sacs"]
+  ];
+  var STOCK_ALIAS = { combustibles: "bois" };
+  var STOCK_FIELDS = [["qty", "Quantité"]];
+  var pendingFocus = null;
 
   function fmtCell(v, f) {
     if (v == null || v === "") return "";
@@ -831,42 +982,47 @@
     return f === "qty" ? String(n).replace(".", ",") : n.toFixed(2).replace(".", ",");
   }
   function setStockMsg(t) { $("#stock-msg").textContent = t; }
-
-  function stockGroups() {
-    var groups = {};
-    stock.forEach(function (it) { (groups[it.category] = groups[it.category] || []).push(it); });
-    var keys = STOCK_ORDER.filter(function (k) { return groups[k]; })
-      .concat(Object.keys(groups).filter(function (k) { return STOCK_ORDER.indexOf(k) === -1; }).sort());
-    return keys.map(function (k) { return { key: k, title: STOCK_TITLES[k] || k, items: groups[k] }; });
-  }
+  function catOf(it) { return STOCK_ALIAS[it.category] || it.category; }
 
   function stockRow(it) {
     var cells = STOCK_FIELDS.map(function (f) {
       return '<td class="num"><input type="text" class="cell" id="st-' + esc(it.id) + "-" + f[0] +
         '" inputmode="decimal" placeholder="—" data-id="' + esc(it.id) + '" data-f="' + f[0] +
-        '" aria-label="' + esc(f[1] + " : " + it.name) + '"' + (canWrite ? "" : " readonly") + "></td>";
+        '" aria-label="' + esc(f[1] + " : " + (it.name || "objet")) + '"' + (canWrite ? "" : " readonly") + "></td>";
     }).join("");
-    return "<tr><td>" + esc(it.name) + "</td>" + cells + "</tr>";
+    var nameCell = '<td><input type="text" class="cell name-cell" id="st-' + esc(it.id) + '-name" maxlength="60" placeholder="Nom de l\'objet"' +
+      ' data-id="' + esc(it.id) + '" data-f="name" aria-label="Nom de l\'objet"' + (canWrite ? "" : " readonly") + "></td>";
+    var del = canWrite
+      ? '<td class="col-del"><button type="button" class="stock-del" data-id="' + esc(it.id) + '" aria-label="Supprimer cet objet">✕</button></td>'
+      : "";
+    return "<tr>" + nameCell + cells + del + "</tr>";
   }
 
   function buildStock() {
     var host = $("#stock-grid");
-    if (!stock.length) {
-      host.innerHTML = '<div class="panel"><p class="empty">L\'inventaire est vide pour le moment.</p></div>';
-      return;
-    }
-    host.innerHTML = stockGroups().map(function (c) {
-      return '<section class="panel"><div class="panel-head"><h2>' + esc(c.title) + "</h2></div>" +
-        '<div class="scroll"><table class="t-stock"><thead><tr><th>Matière</th>' +
-        '<th class="num">Prix achat (sept.)</th><th class="num">Prix revente (sept.)</th><th class="num">Quantité</th></tr></thead><tbody>' +
-        c.items.map(stockRow).join("") + "</tbody></table></div></section>";
+    var cols = canWrite ? 3 : 2;
+    host.innerHTML = STOCK_CATS.map(function (c) {
+      var items = stock.filter(function (s) { return catOf(s) === c[0]; });
+      var body = items.length
+        ? items.map(stockRow).join("")
+        : '<tr><td class="empty" colspan="' + cols + '">Rien dans cette catégorie pour le moment.</td></tr>';
+      return '<section class="panel" id="cat-' + c[0] + '"><div class="panel-head"><h2>' + esc(c[1]) + "</h2></div>" +
+        '<div class="scroll"><table class="t-stock"><thead><tr><th>Objet</th>' +
+        '<th class="num">Quantité</th>' +
+        (canWrite ? '<th class="col-del"><span class="sr-only">Supprimer</span></th>' : "") + "</tr></thead><tbody>" +
+        body + "</tbody></table></div>" +
+        (canWrite ? '<div class="stock-foot"><button type="button" class="btn small stock-add" data-cat="' + c[0] + '">+ Ajouter un objet</button></div>' : "") +
+        "</section>";
     }).join("");
     fillStock();
+    tryFocusNew();
   }
 
   function fillStock() {
     var ae = document.activeElement;
     stock.forEach(function (it) {
+      var n = document.getElementById("st-" + it.id + "-name");
+      if (n && n !== ae) n.value = it.name || "";
       STOCK_FIELDS.forEach(function (f) {
         var el = document.getElementById("st-" + it.id + "-" + f[0]);
         if (el && el !== ae) el.value = fmtCell(it[f[0]], f[0]);
@@ -874,9 +1030,15 @@
     });
   }
 
+  function tryFocusNew() {
+    if (!pendingFocus) return;
+    var el = document.getElementById("st-" + pendingFocus + "-name");
+    if (el) { el.focus(); pendingFocus = null; }
+  }
+
   function renderStock() {
     if (!stockLoaded) return;
-    var key = (canWrite ? "w" : "r") + "|" + stock.map(function (s) { return s.id + ":" + s.category + ":" + s.name; }).join("|");
+    var key = (canWrite ? "w" : "r") + "|" + stock.map(function (s) { return s.id + ":" + catOf(s); }).join("|");
     if (key !== stockKey) {
       var ae = document.activeElement;
       if (ae && ae.classList && ae.classList.contains("cell")) { stockDirty = true; return; }
@@ -887,7 +1049,7 @@
     }
   }
 
-  function renderAll() { renderMembers(); renderOrders(); renderTreasury(); renderStock(); }
+  function renderAll() { renderMembers(); renderOrders(); renderTreasury(); renderStock(); if (typeof renderContracts === "function") renderContracts(); }
 
   /* ---------- équipement d'orichalque ---------- */
   var EQ_CATS = [["armes", "Armes"], ["torse", "Torse"], ["casques", "Casques"], ["gants", "Gants"], ["bottes", "Bottes"], ["boucliers", "Boucliers"]];
@@ -1009,6 +1171,231 @@
   });
   buildEquipment();
 
+  /* ---------- contrats ---------- */
+  var contracts = [];
+  var cLoaded = false;
+  var cFilter = "";
+  var cPendingDelete = null;
+  var cMemberKey = "";
+  var cDirty = false;
+
+  $("#c-remise").value = today();
+  function syncCForm() {
+    $("#c-price-lbl").textContent = $("#c-type").value === "longue" ? "Rémunération par semaine (Septimes)" : "Rémunération (Septimes)";
+    $("#c-days-field").hidden = $("#c-dur-mode").value !== "det";
+  }
+  $("#c-type").addEventListener("change", syncCForm);
+  $("#c-dur-mode").addEventListener("change", function () {
+    syncCForm();
+    if (this.value === "det") $("#c-dur-days").focus();
+  });
+  $("#c-state").addEventListener("change", function () {
+    var d = $("#c-sign");
+    if (this.value === "Signée" && !d.value) d.value = today();
+  });
+
+  function cKnownMembers() {
+    var seen = {}, list = [];
+    contracts.concat(orders).forEach(function (o) {
+      var k = (o.member || "").toLowerCase();
+      if (k && !seen[k]) { seen[k] = true; list.push(o.member); }
+    });
+    return list.sort(function (a, b) { return a.localeCompare(b, "fr"); });
+  }
+  function setCMsg(text, info) {
+    var m = $("#c-form-msg");
+    m.textContent = text;
+    m.className = "msg" + (info ? " info" : "");
+  }
+  function typeLabel(o) { return o.type === "longue" ? "Contrat longue durée" : "Contrat simple"; }
+  function durDays(o) { var d = Number(o.durationDays); return d >= 1 ? d : 0; }
+  function durLabel(o) { var d = durDays(o); return d ? d + (d > 1 ? " jours" : " jour") : "Durée indéterminée"; }
+  function typeSelect(o) {
+    return '<select class="inl-sel" data-f="type" data-id="' + esc(o.id) + '" aria-label="Type de contrat de ' + esc(o.member) + '">' +
+      '<option value="simple"' + (o.type !== "longue" ? " selected" : "") + ">Contrat simple</option>" +
+      '<option value="longue"' + (o.type === "longue" ? " selected" : "") + ">Contrat longue durée</option></select>";
+  }
+  function durCell(o) {
+    var d = durDays(o);
+    return '<div class="dur"><select class="inl-sel" data-f="durMode" data-id="' + esc(o.id) + '" aria-label="Durée du contrat de ' + esc(o.member) + '">' +
+      '<option value="indet"' + (d ? "" : " selected") + ">Durée indéterminée</option>" +
+      '<option value="det"' + (d ? " selected" : "") + ">Durée déterminée</option></select>" +
+      (d ? '<input type="number" class="inl" min="1" step="1" data-f="durationDays" data-id="' + esc(o.id) + '" value="' + d + '" aria-label="Nombre de jours : contrat de ' + esc(o.member) + '"><span>j</span>' : "") + "</div>";
+  }
+  function cStateClass(s) { return s === "Signée" ? "ok" : s === "Annulé" ? "cancel" : "wait"; }
+  function cStatePill(s) { return '<span class="pill ' + cStateClass(s) + '">' + esc(s) + "</span>"; }
+  function cStateSelect(o) {
+    var opts = ["En cours", "Signée", "Annulé"].map(function (s) {
+      return "<option" + (s === o.state ? " selected" : "") + ">" + s + "</option>";
+    }).join("");
+    return '<select class="state-select pill ' + cStateClass(o.state) + '" data-id="' + esc(o.id) +
+      '" aria-label="État du contrat de ' + esc(o.member) + '">' + opts + "</select>";
+  }
+
+  $("#c-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!db || !canWrite) return;
+    var typed = $("#c-member").value.trim();
+    var price = parsePrice($("#c-price").value);
+    if (!typed) { setCMsg("Indique le nom du membre."); return; }
+    if (price === null) { setCMsg("Le prix doit être un nombre, par exemple 25 ou 12,5."); return; }
+    var member = cKnownMembers().find(function (m) { return m.toLowerCase() === typed.toLowerCase(); }) || typed;
+    var state = $("#c-state").value;
+    var days = null;
+    if ($("#c-dur-mode").value === "det") {
+      days = Number($("#c-dur-days").value);
+      if (!isFinite(days) || days < 1 || Math.floor(days) !== days) { setCMsg("Indique un nombre de jours entier, 1 ou plus."); return; }
+    }
+    var doc = {
+      member: member,
+      type: $("#c-type").value,
+      durationDays: days,
+      price: price,
+      state: state,
+      remiseDate: $("#c-remise").value || today(),
+      signDate: $("#c-sign").value || (state === "Signée" ? today() : ""),
+      note: $("#c-note").value.trim(),
+      responsables: $("#c-resp").value.trim(),
+      createdAt: Date.now()
+    };
+    var btn = $("#c-submit");
+    btn.disabled = true;
+    setCMsg("Enregistrement…", true);
+    db.collection("contracts").add(doc).then(function () {
+      setCMsg("Contrat ajouté pour " + member + ".", true);
+      $("#c-price").value = "";
+      $("#c-resp").value = "";
+      $("#c-note").value = "";
+      $("#c-dur-days").value = "";
+      $("#c-member").focus();
+    }).catch(function (err) {
+      setCMsg(err && err.code === "quota_exceeded"
+        ? "La base est pleine. Supprime d'anciens contrats pour en ajouter."
+        : "Le contrat n'a pas pu être enregistré. Réessaie dans un instant.");
+    }).then(function () { btn.disabled = false; });
+  });
+
+  function renderCMembers() {
+    var members = cKnownMembers();
+    var key = members.join("|");
+    if (key === cMemberKey) return;
+    cMemberKey = key;
+    $("#c-member-list").innerHTML = members.map(function (m) { return '<option value="' + esc(m) + '">'; }).join("");
+    var sel = $("#c-filter");
+    sel.innerHTML = '<option value="">Tous</option>' + members.map(function (m) {
+      return '<option value="' + esc(m) + '">' + esc(m) + "</option>";
+    }).join("");
+    if (members.indexOf(cFilter) === -1) cFilter = "";
+    sel.value = cFilter;
+  }
+
+  function renderContracts() {
+    renderCMembers();
+    var body = $("#contracts-body");
+    var ae = document.activeElement;
+    if (ae && body.contains(ae) && /^(SELECT|INPUT)$/.test(ae.tagName)) { cDirty = true; return; }
+    var cols = canWrite ? 10 : 9;
+    $("#c-th-actions").hidden = !canWrite;
+    if (!cLoaded) return;
+    var list = contracts.filter(function (o) { return !cFilter || o.member === cFilter; });
+    if (!list.length) {
+      body.innerHTML = '<tr><td class="empty" colspan="' + cols + '">' +
+        (contracts.length ? "Aucun contrat pour ce membre." : "Aucun contrat pour le moment. Ajoute le premier avec le formulaire ci-dessus.") +
+        "</td></tr>";
+      return;
+    }
+    body.innerHTML = list.map(function (o) {
+      var acts = "";
+      if (canWrite) {
+        acts = '<td><div class="acts">';
+        if (cPendingDelete === o.id) {
+          acts += '<button class="btn danger small" data-act="confirm-delete" data-id="' + esc(o.id) + '">Confirmer</button>' +
+                  '<button class="btn ghost small" data-act="cancel-delete" data-id="' + esc(o.id) + '">Annuler</button>';
+        } else {
+          acts += '<button class="btn ghost small" data-act="delete" data-id="' + esc(o.id) + '">Supprimer</button>';
+        }
+        acts += "</div></td>";
+      }
+      return "<tr" + (o.state === "Annulé" ? ' class="is-cancel"' : "") + "><td>" + esc(o.member) + "</td>" +
+        "<td>" + (canWrite ? typeSelect(o) : esc(typeLabel(o))) + "</td>" +
+        "<td>" + (canWrite ? durCell(o) : esc(durLabel(o))) + "</td>" +
+        "<td>" + (canWrite ? cStateSelect(o) : cStatePill(o.state)) + "</td>" +
+        "<td>" + fmtDate(o.remiseDate) + "</td>" +
+        "<td>" + (canWrite ? '<input type="date" class="inl" data-id="' + esc(o.id) + '" data-f="signDate" value="' + esc(o.signDate || "") + '" aria-label="Date de signature : ' + esc(o.member) + '">' : fmtDate(o.signDate)) + "</td>" +
+        '<td class="num">' + septimes(Number(o.price) || 0) + "</td>" +
+        "<td>" + (esc(o.responsables) || "—") + "</td>" +
+        '<td class="note-td">' + (canWrite ? '<input type="text" class="inl note-inl" maxlength="300" placeholder="—" data-id="' + esc(o.id) + '" data-f="note" value="' + esc(o.note || "") + '" aria-label="Note : contrat de ' + esc(o.member) + '">' : (esc(o.note) || "—")) + "</td>" + acts + "</tr>";
+    }).join("");
+  }
+
+  $("#c-filter").addEventListener("change", function () { cFilter = this.value; renderContracts(); });
+  $("#contracts-body").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]");
+    if (!b || !db) return;
+    var id = b.dataset.id, act = b.dataset.act;
+    if (act === "delete") { cPendingDelete = id; renderContracts(); return; }
+    if (act === "cancel-delete") { cPendingDelete = null; renderContracts(); return; }
+    b.disabled = true;
+    if (act === "confirm-delete") {
+      cPendingDelete = null;
+      db.doc("contracts/" + id).delete().catch(function () { $("#c-load-msg").textContent = "La suppression a échoué."; });
+    }
+  });
+  $("#contracts-body").addEventListener("change", function (e) {
+    var sel = e.target.closest("select.inl-sel");
+    if (sel && db && canWrite) {
+      var cur = contracts.find(function (x) { return x.id === sel.dataset.id; });
+      var pt = {};
+      if (sel.dataset.f === "type") pt.type = sel.value;
+      else pt.durationDays = sel.value === "det" ? (cur && durDays(cur)) || 1 : null;
+      sel.blur();
+      db.doc("contracts/" + sel.dataset.id).update(pt).catch(function () {
+        $("#c-load-msg").textContent = "La modification a échoué. Réessaie dans un instant.";
+        renderContracts();
+      });
+      return;
+    }
+    var inl = e.target.closest("input.inl");
+    if (inl && db && canWrite) {
+      var patch0 = {};
+      if (inl.dataset.f === "durationDays") {
+        var nd = Number(inl.value);
+        if (!isFinite(nd) || nd < 1 || Math.floor(nd) !== nd) {
+          $("#c-load-msg").textContent = "Indique un nombre de jours entier, 1 ou plus.";
+          renderContracts();
+          return;
+        }
+        $("#c-load-msg").textContent = "";
+        patch0.durationDays = nd;
+      } else {
+        patch0[inl.dataset.f] = inl.value.trim();
+      }
+      db.doc("contracts/" + inl.dataset.id).update(patch0).catch(function () {
+        $("#c-load-msg").textContent = "La modification a échoué. Réessaie dans un instant.";
+        renderContracts();
+      });
+      return;
+    }
+    var s = e.target.closest(".state-select");
+    if (!s || !db) return;
+    var id = s.dataset.id, state = s.value;
+    var o = contracts.find(function (x) { return x.id === id; });
+    s.className = "state-select pill " + cStateClass(state);
+    var patch = { state: state };
+    if (state === "Signée" && !(o && o.signDate)) patch.signDate = today();
+    s.blur();
+    db.doc("contracts/" + id).update(patch).catch(function () {
+      $("#c-load-msg").textContent = "Le changement d'état a échoué. Réessaie dans un instant.";
+      renderContracts();
+    });
+  });
+  $("#contracts-body").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("inl")) e.target.blur();
+  });
+  $("#contracts-body").addEventListener("focusout", function () {
+    if (cDirty) { cDirty = false; setTimeout(renderContracts, 0); }
+  });
+
   /* ---------- interactions ---------- */
   $("#filter-member").addEventListener("change", function () { memberFilter = this.value; renderOrders(); });
   $("#only-delivered").addEventListener("change", function () { onlyDelivered = this.checked; renderTreasury(); });
@@ -1048,12 +1435,23 @@
   });
 
   $("#orders-body").addEventListener("change", function (e) {
+    var inl = e.target.closest("input.inl");
+    if (inl && db && canWrite) {
+      var patch0 = {};
+      patch0[inl.dataset.f] = inl.value.trim();
+      db.doc("orders/" + inl.dataset.id).update(patch0).catch(function () {
+        $("#load-msg").textContent = "La modification a échoué. Réessaie dans un instant.";
+        renderOrders();
+      });
+      return;
+    }
     var s = e.target.closest(".state-select");
     if (!s || !db) return;
     var id = s.dataset.id, state = s.value;
     var o = orders.find(function (x) { return x.id === id; });
     s.className = "state-select pill " + stateClass(state);
-    var patch = { state: state, deliveredDate: state === "Livrée" ? ((o && o.deliveredDate) || today()) : "" };
+    var patch = { state: state };
+    if (state === "Livrée" && !(o && o.deliveredDate)) patch.deliveredDate = today();
     s.blur();
     db.doc("orders/" + id).update(patch).catch(function () {
       $("#load-msg").textContent = "Le changement d'état a échoué. Réessaie dans un instant.";
@@ -1061,6 +1459,9 @@
     });
   });
 
+  $("#orders-body").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("inl")) e.target.blur();
+  });
   $("#orders-body").addEventListener("focusout", function () {
     if (ordersDirty) { ordersDirty = false; setTimeout(renderOrders, 0); }
   });
@@ -1073,6 +1474,17 @@
     if (!inp || !db || !canWrite) return;
     var id = inp.dataset.id, f = inp.dataset.f, raw = inp.value.trim(), val = null;
     var cur = stock.find(function (s) { return s.id === id; });
+    if (f === "name") {
+      setStockMsg("");
+      inp.value = raw;
+      writing[id] = (writing[id] || Promise.resolve()).then(function () {
+        return db.doc("stock/" + id).update({ name: raw });
+      }).catch(function () {
+        setStockMsg("La modification n'a pas pu être enregistrée. Réessaie dans un instant.");
+        fillStock();
+      });
+      return;
+    }
     if (raw !== "") {
       val = parsePrice(raw);
       if (val === null) {
@@ -1091,6 +1503,35 @@
       setStockMsg("La modification n'a pas pu être enregistrée. Réessaie dans un instant.");
       fillStock();
     });
+  });
+  $("#stock-grid").addEventListener("click", function (e) {
+    if (!db || !canWrite) return;
+    var add = e.target.closest(".stock-add");
+    if (add) {
+      add.disabled = true;
+      db.collection("stock").add({ category: add.dataset.cat, name: "", qty: null, order: Date.now() })
+        .then(function (ref) {
+          setStockMsg("");
+          if (ref && ref.id) { pendingFocus = ref.id; tryFocusNew(); }
+        }).catch(function () {
+          setStockMsg("L'objet n'a pas pu être ajouté. Réessaie dans un instant.");
+        }).then(function () { add.disabled = false; });
+      return;
+    }
+    var del = e.target.closest(".stock-del");
+    if (del) {
+      if (!del.classList.contains("armed")) {
+        del.classList.add("armed");
+        del.textContent = "Sûr ?";
+        setTimeout(function () {
+          if (del.isConnected) { del.classList.remove("armed"); del.textContent = "✕"; }
+        }, 3000);
+        return;
+      }
+      db.doc("stock/" + del.dataset.id).delete().catch(function () {
+        setStockMsg("La suppression a échoué. Réessaie dans un instant.");
+      });
+    }
   });
   $("#stock-grid").addEventListener("focusout", function () {
     if (stockDirty) { stockDirty = false; setTimeout(renderStock, 0); }
@@ -1136,8 +1577,10 @@
       if (!db) {
         clearTimeout(timer);
         loaded = true;
-        $("#orders-body").innerHTML = '<tr><td class="empty" colspan="10">Les commandes ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
+        $("#orders-body").innerHTML = '<tr><td class="empty" colspan="11">Les commandes ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
         $("#form-panel").hidden = true;
+        $("#c-form-panel").hidden = true;
+        $("#contracts-body").innerHTML = '<tr><td class="empty" colspan="10">Les contrats ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
         return;
       }
       var perm = user && user.can ? user.can("data.write") : Promise.resolve(null);
@@ -1154,6 +1597,7 @@
         }, function () { setEqMsg("Les prix n'ont pas pu être chargés pour le moment."); });
         if (!canWrite) {
           $("#form-panel").hidden = true;
+          $("#c-form-panel").hidden = true;
           $("#load-msg").textContent = "Lecture seule : tu peux consulter les commandes mais pas les modifier.";
         }
         db.collection("stock").orderBy("order").onSnapshot(function (snap) {
@@ -1179,13 +1623,27 @@
         }, function () {
           clearTimeout(timer);
           loaded = true;
-          $("#orders-body").innerHTML = '<tr><td class="empty" colspan="10">Impossible de charger les commandes pour le moment.</td></tr>';
+          $("#orders-body").innerHTML = '<tr><td class="empty" colspan="11">Impossible de charger les commandes pour le moment.</td></tr>';
+        });
+        db.collection("contracts").orderBy("createdAt", "desc").onSnapshot(function (snap) {
+          contracts = snap.docs.map(function (d) {
+            var o = Object.assign({}, d.data());
+            o.id = d.id;
+            return o;
+          });
+          if (!snap.metadata.fromCache || snap.docs.length) cLoaded = true;
+          if (!snap.metadata.fromCache) $("#c-load-msg").textContent = canWrite ? "" : "Lecture seule : tu peux consulter les contrats mais pas les modifier.";
+          renderContracts();
+          renderTreasury();
+        }, function () {
+          cLoaded = true;
+          $("#contracts-body").innerHTML = '<tr><td class="empty" colspan="10">Impossible de charger les contrats pour le moment.</td></tr>';
         });
       });
     });
   }
   if (window.claude && claude.use) start();
-  else $("#orders-body").innerHTML = '<tr><td class="empty" colspan="10">Les commandes ne sont pas disponibles ici.</td></tr>';
+  else $("#orders-body").innerHTML = '<tr><td class="empty" colspan="11">Les commandes ne sont pas disponibles ici.</td></tr>';
 })();
 </script>
 </body>
