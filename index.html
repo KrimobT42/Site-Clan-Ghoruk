@@ -524,6 +524,7 @@
   </footer>
 </div>
 
+<script src="firebase-config.js"></script>
 <script>
 /* Stockage dans le navigateur : remplace la base de Claude quand le site est hébergé sur GitHub Pages. */
 (function () {
@@ -603,9 +604,122 @@
     }
   };
   window.addEventListener("storage", function (e) { if (e.key === KEY) { mem = null; notify(); } });
+
+  /* ---------- Partage entre appareils (Firebase Firestore), si firebase-config.js est rempli ---------- */
+  var cfg = window.FIREBASE_CONFIG;
+  var useCloud = !!(cfg && cfg.apiKey && cfg.projectId);
+  var FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+  var cloudPromise = null;
+  var MIGRATED = "ghoruk-migrated-v1";
+
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement("script");
+      s.src = src; s.onload = res; s.onerror = function () { rej(new Error("load " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function pill(text, ok) {
+    function put() {
+      var el = document.getElementById("sync-pill");
+      if (!el) {
+        el = document.createElement("div"); el.id = "sync-pill";
+        el.setAttribute("role", "status");
+        el.style.cssText = "position:fixed;right:10px;bottom:10px;z-index:50;padding:5px 11px;font:600 12px/1.2 'Cinzel',Georgia,serif;letter-spacing:.04em;border-radius:2px;border:1px solid #8a6a2b;box-shadow:0 2px 6px rgba(0,0,0,.35)";
+        document.body.appendChild(el);
+      }
+      el.textContent = text;
+      el.style.background = ok ? "#e8dcb5" : "#f0d4cc";
+      el.style.color = ok ? "#2f4a2c" : "#8c281e";
+    }
+    if (document.body) put(); else document.addEventListener("DOMContentLoaded", put);
+  }
+  function banner(html, buttons) {
+    function put() {
+      var el = document.getElementById("sync-banner");
+      if (!el) {
+        el = document.createElement("div"); el.id = "sync-banner";
+        el.setAttribute("role", "status");
+        el.style.cssText = "position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:10px 16px;background:#e8dcb5;color:#2a1f10;border-bottom:2px solid #8a6a2b;font:500 15px/1.35 'EB Garamond',Georgia,serif";
+        document.body.insertBefore(el, document.body.firstChild);
+      }
+      el.innerHTML = "";
+      var t = document.createElement("span"); t.textContent = html; el.appendChild(t);
+      (buttons || []).forEach(function (b) {
+        var bt = document.createElement("button");
+        bt.type = "button"; bt.textContent = b[0];
+        bt.style.cssText = "cursor:pointer;padding:6px 12px;font:700 12px 'Cinzel',Georgia,serif;letter-spacing:.05em;text-transform:uppercase;border:1px solid #8a6a2b;background:#c9a24d;color:#2a1f10;border-radius:2px";
+        bt.addEventListener("click", b[1]); el.appendChild(bt);
+      });
+    }
+    if (document.body) put(); else document.addEventListener("DOMContentLoaded", put);
+  }
+  function hideBanner() { var el = document.getElementById("sync-banner"); if (el) el.remove(); }
+
+  function localCount() {
+    try {
+      var raw = localStorage.getItem(KEY); if (!raw) return 0;
+      var s = JSON.parse(raw), n = 0;
+      ["orders", "contracts", "stock", "equipment"].forEach(function (c) {
+        Object.keys(s[c] || {}).forEach(function (id) {
+          var d = s[c][id];
+          if (!d || d.example) return;
+          if (c === "equipment" && (d.price == null || d.price === "")) return;
+          n++;
+        });
+      });
+      return n;
+    } catch (e) { return 0; }
+  }
+  function migrate(fs) {
+    var s = JSON.parse(localStorage.getItem(KEY)), jobs = [];
+    ["orders", "contracts", "stock", "equipment"].forEach(function (c) {
+      Object.keys(s[c] || {}).forEach(function (id) {
+        var d = s[c][id];
+        if (!d || d.example) return;
+        if (c === "equipment" && (d.price == null || d.price === "")) return;
+        jobs.push(fs.doc(c + "/" + id).set(d));
+      });
+    });
+    return Promise.all(jobs).then(function () { return jobs.length; });
+  }
+  function offerMigration(fs) {
+    var n = localCount();
+    var done = false;
+    try { done = localStorage.getItem(MIGRATED) === "1"; } catch (e) {}
+    if (!n || done) return;
+    banner("Ce navigateur contient " + n + " éléments (commandes, inventaire, prix…) qui ne sont pas encore partagés.", [
+      ["Envoyer vers le partage", function () {
+        banner("Envoi en cours…");
+        migrate(fs).then(function (k) {
+          try { localStorage.setItem(MIGRATED, "1"); } catch (e) {}
+          banner(k + " éléments envoyés. Tous tes appareils verront maintenant les mêmes données.", [["OK", hideBanner]]);
+        }).catch(function () {
+          banner("L'envoi a échoué. Vérifie les règles de ta base Firestore (voir LISEZMOI.txt), puis réessaie.", [["Réessayer", function () { offerMigration(fs); }], ["Plus tard", hideBanner]]);
+        });
+      }],
+      ["Plus tard", hideBanner]
+    ]);
+  }
+  function cloudDb() {
+    if (!cloudPromise) {
+      cloudPromise = loadScript(FB + "firebase-app-compat.js")
+        .then(function () { return loadScript(FB + "firebase-firestore-compat.js"); })
+        .then(function () { return firebase.firestore(firebase.initializeApp(cfg)); })
+        .then(function (fs) { pill("Synchronisé entre appareils", true); offerMigration(fs); return fs; })
+        .catch(function () {
+          pill("Données de ce navigateur seulement", false);
+          banner("Le partage entre appareils n'a pas pu démarrer (connexion ou configuration Firebase). Ce que tu saisis reste dans ce navigateur.", [["OK", hideBanner]]);
+          return null;
+        });
+    }
+    return cloudPromise;
+  }
+
+  if (!useCloud) pill("Données de ce navigateur seulement", false);
   window.claude = {
     use: function (name) {
-      if (name === "db") return Promise.resolve(db);
+      if (name === "db") return useCloud ? cloudDb().then(function (fs) { return fs || db; }) : Promise.resolve(db);
       if (name === "user") return Promise.resolve({ can: function () { return Promise.resolve(true); } });
       return Promise.resolve(null);
     }
