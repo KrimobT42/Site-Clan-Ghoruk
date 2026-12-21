@@ -243,6 +243,13 @@
   .t-members th.ck, .t-members td.ck { text-align: center; white-space: normal; width: 1%; min-width: 130px; }
   .t-members td.ck input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; }
   .t-members td.ck input[type="checkbox"]:disabled { cursor: default; opacity: 0.6; }
+  select.grade-select { width: 100%; min-width: 140px; font: inherit; font-size: 0.9rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--parchment-line); cursor: pointer; background: #efe6cc; color: #5a4a2c; }
+  select.grade-select:disabled { cursor: default; opacity: 0.85; }
+  select.grade-select.g-aspirant { background: #e4dac2; color: #5a4a2c; }
+  select.grade-select.g-membre { background: #cfe0c8; color: #27421f; border-color: #8aa684; }
+  select.grade-select.g-officier { background: #c4d4e6; color: #1f3a5c; border-color: #7f9bbd; }
+  select.grade-select.g-second { background: #dccbe6; color: #46245c; border-color: #a58bb8; }
+  select.grade-select.g-chef { background: #ecd28a; color: #5a3a06; border-color: #a98238; }
   .t-members input.cell.name-cell[type="text"] { min-width: 150px; }
   .stock-foot { display: flex; justify-content: flex-start; margin-top: 12px; }
   .t-stock td.empty { padding: 18px 12px; }
@@ -551,8 +558,8 @@
       <div class="panel-head"><h2>Membres</h2><span class="count" id="mem-count"></span></div>
       <div class="scroll">
         <table class="t-stock t-members" id="t-members">
-          <thead><tr><th>Nom</th><th>Métier</th><th class="ck">Rythme de Port d'orichalque</th><th class="col-del"><span class="sr-only">Supprimer</span></th></tr></thead>
-          <tbody id="members-body"><tr><td class="empty" colspan="4">Chargement des membres…</td></tr></tbody>
+          <thead><tr><th>Nom</th><th>Métier</th><th class="ck">Rythme de Port d'orichalque</th><th>Grade</th><th class="col-del"><span class="sr-only">Supprimer</span></th></tr></thead>
+          <tbody id="members-body"><tr><td class="empty" colspan="5">Chargement des membres…</td></tr></tbody>
         </table>
       </div>
       <div class="stock-foot"><button type="button" class="btn small" id="mem-add">+ Ajouter un membre</button></div>
@@ -1796,6 +1803,12 @@
 
   /* ---------- membres ---------- */
   var roster = [], rLoaded = false, rKey = "", rDirty = false;
+  var GRADES = [["aspirant", "Aspirant"], ["membre", "Membre"], ["officier", "Officier"], ["second", "Second"], ["chef", "Chef du clan"]];
+  function gradeKey(label) { for (var i = 0; i < GRADES.length; i++) if (GRADES[i][1] === label) return GRADES[i][0]; return ""; }
+  function gradeSelect(m) {
+    return '<select class="grade-select g-none" id="mb-' + esc(m.id) + '-grade" data-id="' + esc(m.id) + '" data-f="grade" aria-label="Grade"' + (canWrite ? "" : " disabled") + ">" +
+      '<option value="">Grade…</option>' + GRADES.map(function (g) { return '<option value="' + g[1] + '">' + g[1] + "</option>"; }).join("") + "</select>";
+  }
 
   function setRMsg(t) { $("#mem-msg").textContent = t; }
 
@@ -1805,6 +1818,7 @@
       '<td><input type="text" class="cell name-cell" id="mb-' + esc(m.id) + '-name" maxlength="60" placeholder="Nom du membre" data-id="' + esc(m.id) + '" data-f="name" aria-label="Nom du membre"' + ro + "></td>" +
       '<td><input type="text" class="cell name-cell" id="mb-' + esc(m.id) + '-job" maxlength="60" placeholder="Métier" data-id="' + esc(m.id) + '" data-f="job" aria-label="Métier"' + ro + "></td>" +
       '<td class="ck"><input type="checkbox" id="mb-' + esc(m.id) + '-rythme" data-id="' + esc(m.id) + '" data-f="rythme" aria-label="Rythme de Port d\'orichalque"' + (canWrite ? "" : " disabled") + "></td>" +
+      "<td>" + gradeSelect(m) + "</td>" +
       (canWrite ? '<td class="col-del"><div class="stock-ctl"><button type="button" class="stock-del mb-del" data-id="' + esc(m.id) + '" aria-label="Supprimer ce membre">✕</button></div></td>' : '<td class="col-del"></td>') +
       "</tr>";
   }
@@ -1815,6 +1829,8 @@
       if (n && n !== ae) n.value = m.name || "";
       if (j && j !== ae) j.value = m.job || "";
       if (c) c.checked = !!m.rythme;
+      var g = document.getElementById("mb-" + m.id + "-grade");
+      if (g && g !== ae) { g.value = gradeKey(m.grade) ? m.grade : ""; g.className = "grade-select g-" + (gradeKey(m.grade) || "none"); }
     });
   }
   function renderRoster() {
@@ -1828,7 +1844,7 @@
       rKey = key;
       $("#members-body").innerHTML = roster.length
         ? roster.map(rosterRow).join("")
-        : '<tr><td class="empty" colspan="4">Aucun membre pour le moment. Ajoute le premier avec le bouton ci-dessous.</td></tr>';
+        : '<tr><td class="empty" colspan="5">Aucun membre pour le moment. Ajoute le premier avec le bouton ci-dessous.</td></tr>';
     }
     fillRoster();
     if (rPending) {
@@ -1842,7 +1858,7 @@
     if (!db || !canWrite) return;
     var btn = this;
     btn.disabled = true;
-    db.collection("members").add({ name: "", job: "", rythme: false, order: Date.now() }).then(function (ref) {
+    db.collection("members").add({ name: "", job: "", rythme: false, grade: "", order: Date.now() }).then(function (ref) {
       setRMsg("");
       if (ref && ref.id) { rPending = ref.id; renderRoster(); }
     }).catch(function () {
@@ -1854,6 +1870,7 @@
     if (!db || !canWrite || !inp.dataset || !inp.dataset.id) return;
     var patch = {}, f = inp.dataset.f;
     if (f === "rythme") patch.rythme = inp.checked;
+    else if (f === "grade") { if (inp.value && !gradeKey(inp.value)) return; patch.grade = inp.value; inp.className = "grade-select g-" + (gradeKey(inp.value) || "none"); }
     else if (f === "name" || f === "job") { inp.value = inp.value.trim(); patch[f] = inp.value; }
     else return;
     setRMsg("");
@@ -2379,7 +2396,7 @@
         $("#form-panel").hidden = true;
         $("#c-form-panel").hidden = true;
         $("#mem-add").hidden = true;
-        $("#members-body").innerHTML = '<tr><td class="empty" colspan="4">Les membres ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
+        $("#members-body").innerHTML = '<tr><td class="empty" colspan="5">Les membres ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
         $("#contracts-body").innerHTML = '<tr><td class="empty" colspan="10">Les contrats ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
         return;
       }
@@ -2449,7 +2466,7 @@
           renderRoster();
         }, function () {
           rLoaded = true;
-          $("#members-body").innerHTML = '<tr><td class="empty" colspan="4">Impossible de charger les membres pour le moment.</td></tr>';
+          $("#members-body").innerHTML = '<tr><td class="empty" colspan="5">Impossible de charger les membres pour le moment.</td></tr>';
         });
       });
     });
