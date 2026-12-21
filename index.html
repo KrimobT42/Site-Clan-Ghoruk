@@ -130,7 +130,7 @@
   .check { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-soft); }
 
   /* tableaux */
-  .scroll { overflow-x: auto; border: 1px solid var(--bronze); border-radius: 2px; background: var(--parchment); }
+  .scroll { position: relative; overflow-x: auto; border: 1px solid var(--bronze); border-radius: 2px; background: var(--parchment); }
   table { border-collapse: collapse; width: 100%; font-variant-numeric: lining-nums tabular-nums; }
   th, td { padding: 9px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--parchment-line); }
   thead th {
@@ -138,7 +138,7 @@
     font-family: var(--font-display); font-weight: 600; font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase;
   }
   #t-orders, #t-contracts { --bandc: var(--moss); }
-  #t-tres, #t-weeks { --bandc: var(--wine); }
+  #t-tres, #t-weeks, #t-shares, #t-shares-prev { --bandc: var(--wine); }
   tbody tr:nth-child(even) td { background: rgba(120,95,40,0.10); }
   tbody tr:last-child td { border-bottom: 0; }
   td.num, th.num { text-align: right; }
@@ -240,6 +240,10 @@
   .cat-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
   #stock-grid .cat.is-closed .panel-head { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
   @media (prefers-reduced-motion: reduce) { .cat-toggle .chev { transition: none; } }
+  .t-members th.ck, .t-members td.ck { text-align: center; white-space: normal; width: 1%; min-width: 130px; }
+  .t-members td.ck input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; }
+  .t-members td.ck input[type="checkbox"]:disabled { cursor: default; opacity: 0.6; }
+  .t-members input.cell.name-cell[type="text"] { min-width: 150px; }
   .stock-foot { display: flex; justify-content: flex-start; margin-top: 12px; }
   .t-stock td.empty { padding: 18px 12px; }
   input.cell[type="text"]:hover { border-color: #a8925c; }
@@ -298,22 +302,223 @@
   .foot { text-align: center; margin-top: 30px; color: #a39772; font-style: italic; }
   .foot .orn { margin-bottom: 12px; }
   @media (prefers-reduced-motion: no-preference) { .tab, .btn { transition: filter 0.15s; } .btn:hover:not(:disabled), .tab:hover { filter: brightness(1.1); } }
+
+  /* ===== Grimoire : reliure de cuir, page de parchemin, signets en ruban ===== */
+  :root {
+    --leather: #1b0e09; --leather-2: #2f1a10; --leather-hi: #4b2d1b;
+    --page: #e9dcb7; --page-2: #dccb9f;
+    --paper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .25  0 0 0 0 .1  0 0 0 .2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  html { background: #0b0605; }
+  body {
+    background-color: #0b0605;
+    background-image:
+      radial-gradient(ellipse 90% 60% at 50% 15%, #2d1b11 0%, transparent 75%),
+      repeating-linear-gradient(95deg, rgba(255,255,255,0.012) 0 2px, transparent 2px 9px);
+    color: var(--ink);
+  }
+  h1 { color: #3b1d12; text-shadow: 0 1px 0 rgba(255,245,215,0.85), 0 0 18px rgba(180,138,69,0.3); }
+  .sub { color: var(--ink-soft); }
+
+  .tabs { gap: 6px 8px; margin: 18px 0 22px; }
+  .tab {
+    --rib: #6b1f2a;
+    border: 0; border-radius: 0; padding: 10px 11px 24px; font-size: 0.7rem; letter-spacing: 0.05em; color: #f1dfae;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 12px), 0 100%);
+    background: linear-gradient(180deg, rgba(255,255,255,0.2), rgba(0,0,0,0.28)), var(--rib);
+    box-shadow: none; transition: padding-bottom 0.25s;
+  }
+  #tab-membres { --rib: #6b1f2a; } #tab-commandes { --rib: #2f4a35; } #tab-contrats { --rib: #25405e; }
+  #tab-inventaire { --rib: #7a5420; } #tab-equipement { --rib: #4b2c5c; } #tab-tresorerie { --rib: #7a3a1c; }
+  .tab[aria-selected="true"] {
+    color: #fff4d2; padding-bottom: 34px; border: 0; filter: brightness(1.28) saturate(1.1);
+    background: linear-gradient(180deg, rgba(255,255,255,0.2), rgba(0,0,0,0.28)), var(--rib);
+    box-shadow: inset 0 3px 0 var(--gold);
+  }
+  .tab:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--gold); }
+
+  .panel {
+    background: rgba(255,251,236,0.34); border: 1px solid var(--parchment-line); border-radius: 2px; box-shadow: none;
+    outline: 1px solid rgba(110,82,36,0.55); outline-offset: -7px; padding: 28px 26px;
+  }
+  .panel-head h2::before { content: "\2767"; margin-right: 0.55em; color: var(--bronze-deep); font-weight: 400; }
+  .scroll { background: rgba(255,251,236,0.55); border-color: var(--bronze-deep); }
+  .foot { color: var(--ink-soft); }
+
+  /* page à taille fixe : le livre remplit l'écran, le contenu défile dans la page */
+  html, body { height: 100%; }
+  .wrap { height: max(100dvh, 580px); display: flex; flex-direction: column; padding-block: 14px; }
+  .banner { flex: none; padding-top: 0; }
+  h1 { font-size: clamp(1.4rem, 4.2vw, 2.1rem); }
+  .orn { margin: 6px auto 4px; height: 14px; background-size: contain; background-repeat: no-repeat; background-position: center; }
+  .tabs { flex: none; margin: 10px 0 14px; }
+  .foot { flex: none; margin-top: 10px; }
+  .foot .orn { display: none; }
+  .foot p { margin: 0; font-size: 0.95rem; }
+  .anim-toggle {
+    font: inherit; font-size: 0.78rem; font-style: normal; cursor: pointer; margin-top: 4px; padding: 1px 10px;
+    color: var(--ink-soft); background: transparent; border: 1px solid transparent; border-radius: 2px; text-decoration: underline dotted;
+  }
+  .anim-toggle:hover { border-color: var(--parchment-line); }
+  .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  .sheet { height: 100%; overflow-y: auto; overflow-x: hidden; padding: 2px 6px 18px 2px; scrollbar-width: thin; scrollbar-color: var(--bronze) transparent; }
+
+
+  /* ===== Table de bois, livre ouvert, page tournée, ouverture ===== */
+  :root {
+    --wood: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='700' height='420'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='.004 .11' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .04  0 0 0 0 .01  0 0 0 1.1 -.3'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>");
+  }
+  html { background: #2a1810; }
+  body {
+    overflow-x: hidden; background-color: #3d2515;
+    background-image:
+      radial-gradient(ellipse 70% 60% at 50% 45%, rgba(255,196,120,0.2), transparent 72%),
+      radial-gradient(ellipse 125% 105% at 50% 50%, transparent 52%, rgba(0,0,0,0.7) 100%),
+      repeating-linear-gradient(180deg, transparent 0 137px, rgba(0,0,0,0.65) 137px 140px),
+      repeating-linear-gradient(180deg, rgba(255,160,80,0.07) 0 140px, rgba(0,0,0,0.14) 140px 280px),
+      var(--wood),
+      linear-gradient(180deg, #55341e, #3a2213);
+  }
+  .wrap { max-width: 1840px; }
+
+  .book { position: relative; flex: 1; min-height: 0; display: flex; perspective: 4500px; }
+  .lhalf, .rhalf {
+    position: relative; display: flex;
+    background: linear-gradient(160deg, var(--leather-hi) 0%, var(--leather-2) 35%, var(--leather) 100%);
+    box-shadow: 0 30px 60px rgba(0,0,0,0.72), 0 0 0 1px #000, inset 0 0 0 1px rgba(220,183,106,0.2), inset 0 0 50px rgba(0,0,0,0.55);
+  }
+  .lhalf { flex: 1 1 0; min-width: 0; padding: 18px 0 18px 18px; border-radius: 12px 0 0 12px; }
+  .rhalf { flex: 1 1 0; min-width: 0; padding: 18px 18px 18px 0; border-radius: 0 8px 8px 0; }
+  .lhalf::after, .rhalf::after {
+    content: ""; position: absolute; pointer-events: none; z-index: 1; border: 1px dashed rgba(220,183,106,0.38);
+  }
+  .lhalf::after { inset: 8px 0 8px 8px; border-right: 0; border-radius: 4px 0 0 4px; }
+  .rhalf::after { inset: 8px 8px 8px 0; border-left: 0; border-radius: 0 4px 4px 0; }
+  .cn {
+    position: absolute; width: 30px; height: 30px; z-index: 2; pointer-events: none;
+    background: linear-gradient(135deg, #ecd08c, #8a6a2c 55%, #c9a257);
+  }
+  .cn.tl { top: 3px; left: 3px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+  .cn.bl { bottom: 3px; left: 3px; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+  .cn.tr { top: 3px; right: 3px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  .cn.br { bottom: 3px; right: 3px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+
+  .page-face {
+    color: var(--ink); background-color: var(--page);
+    background-image: var(--paper), radial-gradient(ellipse at 30% 0%, rgba(255,248,222,0.6), transparent 60%), linear-gradient(180deg, var(--page), var(--page-2));
+  }
+  .page-face::before, .page-face::after { content: ""; position: absolute; pointer-events: none; z-index: 6; }
+  .page-face::after { inset: 0; box-shadow: inset 0 0 70px rgba(120,80,30,0.36); border-radius: inherit; }
+  .folio {
+    position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+    padding: 18px 28px 12px; border-radius: 0 4px 4px 0;
+    box-shadow: 1px 1px 0 #d4c496, 2px 2px 0 #bfae82, 3px 3px 0 #d9ca9e, 4px 4px 0 #a99870;
+  }
+  .folio::before { inset: 0 auto 0 0; width: 50px; background: linear-gradient(90deg, rgba(70,40,15,0.42), rgba(70,40,15,0)); }
+  .leftpage {
+    position: relative; flex: 1; min-width: 0; border-radius: 4px 0 0 4px;
+    box-shadow: -1px 1px 0 #d4c496, -2px 2px 0 #bfae82, -3px 3px 0 #d9ca9e, -4px 4px 0 #a99870;
+  }
+  .leftpage::before, .back::before { inset: 0 0 0 auto; width: 50px; background: linear-gradient(270deg, rgba(70,40,15,0.42), rgba(70,40,15,0)); }
+
+  /* page qui se tourne : la page entière pivote autour de la reliure centrale */
+  .leaf { position: absolute; z-index: 10; pointer-events: none; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
+  .leaf > .front, .leaf > .back { position: absolute; inset: 0; backface-visibility: hidden; }
+  .leaf > .back { transform: rotateY(180deg); border-radius: 4px 0 0 4px; }
+  .shade { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; background: linear-gradient(90deg, rgba(40,20,5,0), rgba(40,20,5,0.62)); }
+  .back .shade { background: linear-gradient(270deg, rgba(40,20,5,0), rgba(40,20,5,0.62)); }
+  .cast { position: absolute; z-index: 9; pointer-events: none; background: linear-gradient(90deg, rgba(40,20,5,0.42), rgba(40,20,5,0) 75%); }
+
+  /* ouverture du livre */
+  .book.closed > .lhalf { visibility: hidden; }
+  .cover { position: absolute; z-index: 20; pointer-events: none; transform-origin: 0 50%; transform-style: preserve-3d; }
+  .cover > .cf, .cover > .cb { position: absolute; inset: 0; backface-visibility: hidden; }
+  .cover > .cb { transform: rotateY(180deg); flex: none; width: auto; border-radius: 12px 0 0 12px; }
+  .cover > .cb .cn, .cover > .cb::after { display: none; }
+  .cf {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
+    border-radius: 0 8px 8px 0; padding: 30px;
+    background: linear-gradient(160deg, var(--leather-hi) 0%, var(--leather-2) 38%, var(--leather) 100%);
+    box-shadow: 0 30px 60px rgba(0,0,0,0.72), 0 0 0 1px #000, inset 0 0 0 1px rgba(220,183,106,0.25), inset 0 0 60px rgba(0,0,0,0.6);
+  }
+  .cf::before { content: ""; position: absolute; inset: 14px 14px 14px 0; border: 2px solid rgba(220,183,106,0.55); border-left: 0; border-radius: 0 5px 5px 0; box-shadow: inset 0 0 0 5px rgba(0,0,0,0.0), 0 0 0 1px rgba(0,0,0,0.5); }
+  .cf::after { content: ""; position: absolute; inset: 24px 24px 24px 0; border: 1px dashed rgba(220,183,106,0.38); border-left: 0; border-radius: 0 3px 3px 0; }
+  .cf svg { width: min(34%, 160px); height: auto; filter: drop-shadow(0 0 10px rgba(220,183,106,0.45)); }
+  .cf h2.ct {
+    margin: 0; font-family: var(--font-title); font-weight: 700; font-size: clamp(1.3rem, 3.4vw, 2.5rem); line-height: 1.15; letter-spacing: 0.05em;
+    color: #d9b45f; text-transform: none; text-shadow: 0 -1px 0 rgba(255,236,170,0.5), 0 2px 3px #000;
+  }
+  .cf h2.ct::before { content: none; }
+  #stock-grid .panel-head h2::before, #eq-grid .panel-head h2::before { content: none; }
+  .cf p { margin: 0; font-family: var(--font-display); letter-spacing: 0.3em; text-transform: uppercase; font-size: 0.72rem; color: #a98238; }
+
+  /* grand écran : la page principale est centrée, la page de gauche déborde et est coupée par le bord de l'écran */
+  @media (min-width: 1201px) {
+    :root { --P: min(1040px, calc(100vw - 140px)); }
+    .wrap { max-width: none; }
+    .book { flex: 1; width: calc(var(--P) * 2); margin-left: calc(50% - var(--P) * 1.5); }
+    .lhalf, .rhalf { flex: 0 0 var(--P); }
+  }
+  @media (max-width: 1200px) {
+    .lhalf { flex: 0 0 26px; padding: 18px 0; border-radius: 10px 0 0 10px; }
+    .leftpage { display: none; }
+    .lhalf::after { display: none; }
+    .lhalf::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; border-right: 1px solid #000;
+      background:
+        repeating-linear-gradient(180deg, transparent 0 110px, rgba(180,138,69,0.75) 110px 112px, rgba(0,0,0,0.55) 112px 114px, transparent 114px 220px),
+        linear-gradient(90deg, #120a06, #3a2216 60%, #1a0d08);
+    }
+    .cn.tl, .cn.bl { display: none; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding-block: 8px; }
+    .lhalf { flex-basis: 16px; padding: 10px 0; }
+    .rhalf { padding: 10px 8px 10px 0; }
+    .rhalf::after { inset: 5px 5px 5px 0; }
+    .cn { width: 22px; height: 22px; }
+    .folio { padding: 14px 10px 10px; }
+    .panel { padding: 22px 14px; }
+    .tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; gap: 6px; margin: 8px 0 10px; scrollbar-width: none; }
+    .tab { flex: none; padding: 9px 11px 21px; font-size: 0.68rem; }
+    .tab[aria-selected="true"] { padding-bottom: 28px; }
+  }
 </style>
 <style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
 <div class="wrap">
+<div class="book" id="book">
+  <div class="lhalf" id="lhalf"><i class="cn tl"></i><i class="cn bl"></i><div class="leftpage page-face" aria-hidden="true"></div></div>
+  <div class="rhalf" id="rhalf"><i class="cn tr"></i><i class="cn br"></i>
+<div class="folio page-face" id="folio">
   <header class="banner">
     <h1>Parchemin Clan Ghoruk</h1>
     <div class="orn" role="presentation"></div>  </header>
 
   <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-membres" data-view="membres" aria-selected="false">Membres</button>
     <button class="tab" role="tab" id="tab-commandes" data-view="commandes" aria-selected="true">Commandes</button>
     <button class="tab" role="tab" id="tab-contrats" data-view="contrats" aria-selected="false">Contrats</button>
     <button class="tab" role="tab" id="tab-inventaire" data-view="inventaire" aria-selected="false">Inventaire</button>
     <button class="tab" role="tab" id="tab-equipement" data-view="equipement" aria-selected="false">Équipement d'Orichalque</button>
     <button class="tab" role="tab" id="tab-tresorerie" data-view="tresorerie" aria-selected="false">Trésorerie</button>
   </div>
+
+  <div class="stage" id="stage"><div class="sheet" id="sheet">
+  <section id="view-membres" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Membres</h2><span class="count" id="mem-count"></span></div>
+      <div class="scroll">
+        <table class="t-stock t-members" id="t-members">
+          <thead><tr><th>Nom</th><th>Métier</th><th class="ck">Rythme de Port d'orichalque</th><th class="col-del"><span class="sr-only">Supprimer</span></th></tr></thead>
+          <tbody id="members-body"><tr><td class="empty" colspan="4">Chargement des membres…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="stock-foot"><button type="button" class="btn small" id="mem-add">+ Ajouter un membre</button></div>
+      <p class="msg info" id="mem-msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
 
   <section id="view-commandes">
     <div class="panel" id="form-panel">
@@ -485,7 +690,7 @@
     <div class="panel">
       <div class="panel-head">
         <h2>Trésorerie</h2>
-        <label class="check" for="only-delivered"><input type="checkbox" id="only-delivered"> Compter seulement les commandes livrées et les contrats signés</label>
+        <label class="check" for="only-delivered"><input type="checkbox" id="only-delivered" checked> Compter seulement les commandes livrées et les contrats signés</label>
       </div>
       <div class="weeknav">
         <button class="btn ghost small" type="button" id="week-prev" aria-label="Semaine précédente">←</button>
@@ -513,6 +718,27 @@
       <p class="note">Une vente va dans Revenu, un achat va dans Dépense. Un contrat simple ajoute sa rémunération une seule fois au Revenu, dans la semaine de sa signature (ou de sa remise s'il n'est pas encore signé). Un contrat longue durée l'ajoute chaque semaine : le jour de départ, puis tous les 7 jours, pendant la durée choisie, ou sans fin si elle est indéterminée. Les commandes et contrats annulés ne sont pas comptés.</p>
     </div>
 
+    <div class="panel" id="shares-panel">
+      <div class="panel-head"><h2>Parts à toucher (30 % des ventes)</h2></div>
+      <h3 class="sub-h">Cette semaine <span class="count" id="shares-week"></span></h3>
+      <div class="scroll">
+        <table id="t-shares">
+          <thead><tr><th>Membre</th><th class="num">Ventes</th><th class="num">Part à toucher (30 %)</th></tr></thead>
+          <tbody id="shares-body"></tbody>
+          <tfoot id="shares-foot"></tfoot>
+        </table>
+      </div>
+      <h3 class="sub-h">Semaine précédente <span class="count" id="shares-prev-week"></span></h3>
+      <div class="scroll">
+        <table id="t-shares-prev">
+          <thead><tr><th>Membre</th><th class="num">Ventes</th><th class="num">Part à toucher (30 %)</th></tr></thead>
+          <tbody id="shares-prev-body"></tbody>
+          <tfoot id="shares-prev-foot"></tfoot>
+        </table>
+      </div>
+      <p class="note">Chaque membre touche 30 % de ses ventes passées dans Commandes. Les achats, les contrats et les ventes annulées ne comptent pas. La case « Compter seulement… » s'applique aussi ici. Ce cadre suit toujours la vraie semaine : le lundi, les parts de « Cette semaine » passent dans « Semaine précédente » et la semaine repart de zéro.</p>
+    </div>
+
     <div class="panel">
       <div class="panel-head"><h2>Résumé semaine par semaine</h2></div>
       <div class="scroll">
@@ -528,10 +754,14 @@
     </div>
   </section>
 
+  </div></div>
+
   <footer class="foot">
     <div class="orn" role="presentation"></div>
     <p>Que Trinimac baigne ta lame de lumière.</p>
+    <button type="button" class="anim-toggle" id="anim-toggle" aria-pressed="true">Animations : oui</button>
   </footer>
+</div></div></div>
 </div>
 
 <script src="firebase-config.js"></script>
@@ -670,7 +900,7 @@
     try {
       var raw = localStorage.getItem(KEY); if (!raw) return 0;
       var s = JSON.parse(raw), n = 0;
-      ["orders", "contracts", "stock", "equipment"].forEach(function (c) {
+      ["orders", "contracts", "stock", "equipment", "members"].forEach(function (c) {
         Object.keys(s[c] || {}).forEach(function (id) {
           var d = s[c][id];
           if (!d || d.example) return;
@@ -683,7 +913,7 @@
   }
   function migrate(fs) {
     var s = JSON.parse(localStorage.getItem(KEY)), jobs = [];
-    ["orders", "contracts", "stock", "equipment"].forEach(function (c) {
+    ["orders", "contracts", "stock", "equipment", "members"].forEach(function (c) {
       Object.keys(s[c] || {}).forEach(function (id) {
         var d = s[c][id];
         if (!d || d.example) return;
@@ -778,7 +1008,8 @@
   var canWrite = true;
   var loaded = false;
   var memberFilter = "";
-  var onlyDelivered = false;
+  var onlyDelivered = true;
+  var SHARE_RATE = 0.3; /* part reversée au vendeur sur chacune de ses ventes */
   var pendingDelete = null;
   var memberKey = "";
   var ordersDirty = false;
@@ -791,13 +1022,145 @@
   var writing = {};
 
   /* ---------- navigation ---------- */
-  function showView() {
-    var views = ["commandes", "contrats", "inventaire", "equipement", "tresorerie"];
-    var v = views.indexOf(location.hash.slice(1)) > -1 ? location.hash.slice(1) : "commandes";
-    views.forEach(function (n) {
-      $("#view-" + n).hidden = n !== v;
-      $("#tab-" + n).setAttribute("aria-selected", n === v ? "true" : "false");
+  var VIEWS = ["membres", "commandes", "contrats", "inventaire", "equipement", "tresorerie"];
+  var stage = $("#stage"), sheet = $("#sheet"), curView = null, finishTurn = null;
+  var animOn = true;
+  try { animOn = localStorage.getItem("ghoruk-anim") !== "off"; } catch (e) {}
+  var animBtn = $("#anim-toggle");
+  function paintAnim() {
+    animBtn.textContent = "Animations : " + (animOn ? "oui" : "non");
+    animBtn.setAttribute("aria-pressed", animOn ? "true" : "false");
+  }
+  paintAnim();
+  animBtn.addEventListener("click", function () {
+    animOn = !animOn; paintAnim();
+    try { localStorage.setItem("ghoruk-anim", animOn ? "on" : "off"); } catch (e) {}
+  });
+  function setTabs(v) {
+    VIEWS.forEach(function (n) { $("#tab-" + n).setAttribute("aria-selected", n === v ? "true" : "false"); });
+  }
+  function setView(v) {
+    VIEWS.forEach(function (n) { $("#view-" + n).hidden = n !== v; });
+    setTabs(v);
+  }
+  var book = $("#book"), lhalf = $("#lhalf"), folio = $("#folio");
+  function clean(root) {
+    root.removeAttribute("id");
+    root.querySelectorAll("[id]").forEach(function (x) { x.removeAttribute("id"); });
+    root.querySelectorAll("[name]").forEach(function (x) { x.removeAttribute("name"); });
+    root.querySelectorAll("[for]").forEach(function (x) { x.removeAttribute("for"); });
+  }
+  /* copie figée de la page entière (titre, onglets, contenu, pied) pour la faire tourner */
+  function pageCopy(view, off) {
+    var f = folio.cloneNode(false);
+    f.classList.add("front");
+    Array.prototype.forEach.call(folio.children, function (c) {
+      if (c === stage) {
+        var s = stage.cloneNode(false), sh = sheet.cloneNode(false), sec = $("#view-" + view).cloneNode(true);
+        sec.hidden = false; sh.appendChild(sec); s.appendChild(sh); f.appendChild(s);
+      } else { f.appendChild(c.cloneNode(true)); }
     });
+    f.querySelectorAll("[data-view]").forEach(function (b) {
+      b.setAttribute("aria-selected", b.dataset.view === view ? "true" : "false");
+    });
+    clean(f);
+    var sd = document.createElement("div"); sd.className = "shade"; f.appendChild(sd);
+    f._off = off;
+    return f;
+  }
+  function box(el, rel) {
+    var r = el.getBoundingClientRect(), b = rel.getBoundingClientRect();
+    return { l: r.left - b.left, t: r.top - b.top, w: r.width, h: r.height };
+  }
+  function showView() {
+    var v = VIEWS.indexOf(location.hash.slice(1)) > -1 ? location.hash.slice(1) : "commandes";
+    if (finishTurn) finishTurn();
+    var prev = curView; curView = v;
+    if (!prev || prev === v || !animOn || !book.animate) { setView(v); return; }
+    var fwd = VIEWS.indexOf(v) > VIEWS.indexOf(prev);
+    var off = sheet.scrollTop;
+    var fb = box(folio, book), lp = $("#lhalf .leftpage");
+    var landW = lp.offsetWidth ? lp.getBoundingClientRect().width : lhalf.getBoundingClientRect().width;
+    var ls = Math.max(0.03, landW / fb.w);
+    var leaf = document.createElement("div"), cast = document.createElement("div"), back = document.createElement("div");
+    leaf.className = "leaf"; cast.className = "cast"; back.className = "back page-face";
+    var geo = "left:" + fb.l + "px;top:" + fb.t + "px;width:" + fb.w + "px;height:" + fb.h + "px";
+    leaf.style.cssText = geo; cast.style.cssText = geo;
+    leaf.setAttribute("aria-hidden", "true"); leaf.setAttribute("inert", "");
+    var front = pageCopy(fwd ? prev : v, fwd ? off : 0);
+    var bs = document.createElement("div"); bs.className = "shade"; back.appendChild(bs);
+    leaf.appendChild(front); leaf.appendChild(back);
+    if (fwd) { setView(v); sheet.scrollTop = 0; }
+    book.appendChild(cast); book.appendChild(leaf);
+    var fsheet = front.querySelector(".sheet");
+    if (fsheet) fsheet.scrollTop = front._off;
+    var dir = fwd ? "normal" : "reverse";
+    var opt = function () { return { duration: 1200, easing: "linear", fill: "both", direction: dir }; };
+    var anim = leaf.animate([
+      { transform: "rotateY(0deg) scaleX(1)", offset: 0, easing: "cubic-bezier(0.45, 0, 0.9, 0.6)" },
+      { transform: "rotateY(-90deg) scaleX(1)", offset: 0.5, easing: "cubic-bezier(0.1, 0.4, 0.5, 1)" },
+      { transform: "rotateY(-180deg) scaleX(" + ls + ")", offset: 1 }
+    ], opt());
+    front.querySelector(".shade").animate([{ opacity: 0 }, { opacity: 0.7, offset: 0.5 }, { opacity: 0.7 }], opt());
+    bs.animate([{ opacity: 0.7 }, { opacity: 0.7, offset: 0.5 }, { opacity: 0 }], opt());
+    cast.animate([{ opacity: 1 }, { opacity: 0 }], opt());
+    var done = false;
+    var fin = function () {
+      if (done) return; done = true;
+      leaf.remove(); cast.remove();
+      if (!fwd) { setView(v); sheet.scrollTop = 0; }
+      if (finishTurn === fin) finishTurn = null;
+    };
+    finishTurn = fin;
+    anim.onfinish = fin;
+    setTimeout(fin, 2200);
+  }
+
+  /* ---------- ouverture du livre (à l'arrivée sur la page) ---------- */
+  var COVER = '<div class="cf"><svg viewBox="0 0 120 120" fill="none" stroke="#d9b45f" stroke-width="2" aria-hidden="true">' +
+    '<circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="46" stroke-width="1" stroke-dasharray="3 5"/>' +
+    '<path d="M60 12L68 52L108 60L68 68L60 108L52 68L12 60L52 52Z" fill="rgba(217,180,95,0.12)"/>' +
+    '<path d="M60 30L82 60L60 90L38 60Z"/><circle cx="60" cy="60" r="6" fill="#d9b45f"/></svg>' +
+    '<h2 class="ct">Parchemin<br>Clan Ghoruk</h2><p>Grimoire du clan</p></div>';
+  function intro() {
+    if (!animOn || !book.animate) return;
+    var rh = $("#rhalf"), rr = box(rh, book), lw = lhalf.getBoundingClientRect().width;
+    var lp = $("#lhalf .leftpage");
+    var ls = Math.max(0.03, lw / rr.w);
+    var cover = document.createElement("div"); cover.className = "cover"; cover.setAttribute("aria-hidden", "true");
+    cover.style.cssText = "left:" + rr.l + "px;top:" + rr.t + "px;width:" + rr.w + "px;height:" + rr.h + "px";
+    cover.innerHTML = COVER;
+    var cb = lhalf.cloneNode(true); clean(cb); cb.className = "lhalf cb"; cb.style.cssText = "";
+    cover.appendChild(cb);
+    book.classList.add("closed"); book.appendChild(cover);
+    var rc = rh.getBoundingClientRect();
+    var shift = (rc.left + rc.width / 2) - window.innerWidth / 2, T = 3600;
+    var tx = "translateX(" + (-shift) + "px)";
+    var a1 = book.animate([
+      { transform: tx, opacity: 0, offset: 0, easing: "ease-out" },
+      { transform: tx, opacity: 1, offset: 0.14 },
+      { transform: tx, opacity: 1, offset: 0.36, easing: "cubic-bezier(0.45, 0, 0.3, 1)" },
+      { transform: "translateX(0)", opacity: 1, offset: 1 }
+    ], { duration: T, fill: "both", easing: "linear" });
+    var a2 = cover.animate([
+      { transform: "rotateY(0deg) scaleX(1)", offset: 0 },
+      { transform: "rotateY(0deg) scaleX(1)", offset: 0.36, easing: "cubic-bezier(0.45, 0, 0.9, 0.6)" },
+      { transform: "rotateY(-90deg) scaleX(1)", offset: 0.68, easing: "cubic-bezier(0.1, 0.4, 0.5, 1)" },
+      { transform: "rotateY(-180deg) scaleX(" + ls + ")", offset: 1 }
+    ], { duration: T, fill: "both", easing: "linear" });
+    var over = false;
+    var end = function () {
+      if (over) return; over = true;
+      cover.remove(); book.classList.remove("closed");
+      try { a1.cancel(); a2.cancel(); } catch (e) {}
+      document.removeEventListener("pointerdown", skip, true);
+      document.removeEventListener("keydown", skip, true);
+    };
+    var skip = function () { end(); };
+    a1.onfinish = end;
+    document.addEventListener("pointerdown", skip, true);
+    document.addEventListener("keydown", skip, true);
+    setTimeout(end, T + 600);
   }
   document.querySelectorAll(".tab").forEach(function (b) {
     b.addEventListener("click", function () { location.hash = b.dataset.view; });
@@ -944,7 +1307,7 @@
       var w = weekStartOf(o.orderDate);
       if (!w) return;
       var p = Number(o.price) || 0;
-      out.push({ member: o.member, week: w, rev: o.kind === "Vente" ? p : 0, dep: o.kind === "Vente" ? 0 : p });
+      out.push({ member: o.member, week: w, rev: o.kind === "Vente" ? p : 0, dep: o.kind === "Vente" ? 0 : p, sale: o.kind === "Vente" ? p : 0 });
     });
     (contracts || []).forEach(function (c) {
       if (c.state === "Annulé") return;
@@ -982,6 +1345,45 @@
       '<div class="total big"><div class="k">Trésor total</div><div class="v ' + (bal < 0 ? "neg" : "pos") + '">' + signed(bal) + "</div></div>";
   }
 
+  /* Part des membres : SHARE_RATE de leurs ventes (Commandes), pour la semaine en cours et la précédente */
+  function shareList(entries, week) {
+    var map = {};
+    entries.forEach(function (e) {
+      if (e.week !== week || !(e.sale > 0)) return;
+      map[e.member] = (map[e.member] || 0) + e.sale;
+    });
+    return Object.keys(map).map(function (m) {
+      return { member: m, sale: map[m], share: Math.round(map[m] * SHARE_RATE * 100) / 100 };
+    }).sort(function (a, b) { return b.share - a.share || a.member.localeCompare(b.member, "fr"); });
+  }
+  function fillShares(list, bodyId, footId, emptyText) {
+    var body = $(bodyId), foot = $(footId);
+    if (!list.length) {
+      body.innerHTML = '<tr><td class="empty" colspan="3">' + emptyText + "</td></tr>";
+      foot.innerHTML = "";
+      return;
+    }
+    var ts = 0, tp = 0;
+    list.forEach(function (r) { ts += r.sale; tp += r.share; });
+    body.innerHTML = list.map(function (r) {
+      return "<tr><td>" + esc(r.member) + '</td><td class="num">' + septimes(r.sale) + '</td><td class="num pos">' + septimes(r.share) + "</td></tr>";
+    }).join("");
+    foot.innerHTML = '<tr><td>Total à verser</td><td class="num">' + septimes(ts) + '</td><td class="num pos">' + septimes(Math.round(tp * 100) / 100) + "</td></tr>";
+  }
+  function renderShares() {
+    var prevWeek = weekStartOf(addDays(curWeek, -7));
+    $("#shares-week").textContent = weekLabel(curWeek);
+    $("#shares-prev-week").textContent = weekLabel(prevWeek);
+    if (!loaded) {
+      ["#shares-body", "#shares-foot", "#shares-prev-body", "#shares-prev-foot"].forEach(function (s) { $(s).innerHTML = ""; });
+      return;
+    }
+    var all = treasuryEntries();
+    var none = onlyDelivered ? "Aucune vente livrée." : "Aucune vente.";
+    fillShares(shareList(all, curWeek), "#shares-body", "#shares-foot", none);
+    fillShares(shareList(all, prevWeek), "#shares-prev-body", "#shares-prev-foot", none);
+  }
+
   function renderTreasury() {
     $("#week-label").innerHTML = "Semaine " + esc(weekLabel(selWeek)) + (selWeek === curWeek ? '<span class="tag">en cours</span>' : "");
     $("#week-next").disabled = selWeek >= curWeek;
@@ -989,8 +1391,8 @@
     var map = {};
     treasuryEntries().forEach(function (e) {
       if (e.week !== selWeek) return;
-      var r = map[e.member] || (map[e.member] = { member: e.member, rev: 0, dep: 0, n: 0 });
-      r.rev += e.rev; r.dep += e.dep; r.n += 1;
+      var r = map[e.member] || (map[e.member] = { member: e.member, rev: 0, dep: 0, n: 0, sale: 0 });
+      r.rev += e.rev; r.dep += e.dep; r.n += 1; r.sale += e.sale || 0;
     });
     var rows = Object.keys(map).map(function (k) { return map[k]; })
       .sort(function (a, b) { return b.rev - a.rev || a.member.localeCompare(b.member, "fr"); });
@@ -1004,6 +1406,7 @@
     renderTreasure();
     renderChart(rows);
     renderWeeks();
+    renderShares();
     var body = $("#tres-body");
     if (!loaded) { body.innerHTML = ""; $("#tres-foot").innerHTML = ""; return; }
     if (!rows.length) {
@@ -1229,7 +1632,7 @@
     }
   }
 
-  function renderAll() { renderMembers(); renderOrders(); renderTreasury(); renderStock(); if (typeof renderContracts === "function") renderContracts(); }
+  function renderAll() { renderMembers(); renderOrders(); renderTreasury(); renderStock(); if (typeof renderContracts === "function") renderContracts(); if (typeof renderRoster === "function") renderRoster(); }
 
   /* ---------- équipement d'orichalque ---------- */
   var EQ_CATS = [["armes", "Armes"], ["torse", "Torse"], ["casques", "Casques"], ["gants", "Gants"], ["bottes", "Bottes"], ["boucliers", "Boucliers"]];
@@ -1350,6 +1753,92 @@
     });
   });
   buildEquipment();
+
+  /* ---------- membres ---------- */
+  var roster = [], rLoaded = false, rKey = "", rDirty = false;
+
+  function setRMsg(t) { $("#mem-msg").textContent = t; }
+
+  function rosterRow(m) {
+    var ro = canWrite ? "" : " readonly";
+    return '<tr data-id="' + esc(m.id) + '">' +
+      '<td><input type="text" class="cell name-cell" id="mb-' + esc(m.id) + '-name" maxlength="60" placeholder="Nom du membre" data-id="' + esc(m.id) + '" data-f="name" aria-label="Nom du membre"' + ro + "></td>" +
+      '<td><input type="text" class="cell name-cell" id="mb-' + esc(m.id) + '-job" maxlength="60" placeholder="Métier" data-id="' + esc(m.id) + '" data-f="job" aria-label="Métier"' + ro + "></td>" +
+      '<td class="ck"><input type="checkbox" id="mb-' + esc(m.id) + '-rythme" data-id="' + esc(m.id) + '" data-f="rythme" aria-label="Rythme de Port d\'orichalque"' + (canWrite ? "" : " disabled") + "></td>" +
+      (canWrite ? '<td class="col-del"><div class="stock-ctl"><button type="button" class="stock-del mb-del" data-id="' + esc(m.id) + '" aria-label="Supprimer ce membre">✕</button></div></td>' : '<td class="col-del"></td>') +
+      "</tr>";
+  }
+  function fillRoster() {
+    var ae = document.activeElement;
+    roster.forEach(function (m) {
+      var n = document.getElementById("mb-" + m.id + "-name"), j = document.getElementById("mb-" + m.id + "-job"), c = document.getElementById("mb-" + m.id + "-rythme");
+      if (n && n !== ae) n.value = m.name || "";
+      if (j && j !== ae) j.value = m.job || "";
+      if (c) c.checked = !!m.rythme;
+    });
+  }
+  function renderRoster() {
+    if (!rLoaded) return;
+    $("#mem-add").hidden = !canWrite;
+    $("#mem-count").textContent = roster.length ? roster.length + (roster.length > 1 ? " membres" : " membre") : "";
+    var key = (canWrite ? "w" : "r") + "|" + roster.map(function (m) { return m.id; }).join("|");
+    if (key !== rKey) {
+      var ae = document.activeElement;
+      if (ae && ae.classList && ae.classList.contains("cell") && $("#members-body").contains(ae)) { rDirty = true; return; }
+      rKey = key;
+      $("#members-body").innerHTML = roster.length
+        ? roster.map(rosterRow).join("")
+        : '<tr><td class="empty" colspan="4">Aucun membre pour le moment. Ajoute le premier avec le bouton ci-dessous.</td></tr>';
+    }
+    fillRoster();
+    if (rPending) {
+      var el = document.getElementById("mb-" + rPending + "-name");
+      if (el) { el.focus(); rPending = null; }
+    }
+  }
+  var rPending = null;
+
+  $("#mem-add").addEventListener("click", function () {
+    if (!db || !canWrite) return;
+    var btn = this;
+    btn.disabled = true;
+    db.collection("members").add({ name: "", job: "", rythme: false, order: Date.now() }).then(function (ref) {
+      setRMsg("");
+      if (ref && ref.id) { rPending = ref.id; renderRoster(); }
+    }).catch(function () {
+      setRMsg("Le membre n'a pas pu être ajouté. Réessaie dans un instant.");
+    }).then(function () { btn.disabled = false; });
+  });
+  $("#members-body").addEventListener("change", function (e) {
+    var inp = e.target;
+    if (!db || !canWrite || !inp.dataset || !inp.dataset.id) return;
+    var patch = {}, f = inp.dataset.f;
+    if (f === "rythme") patch.rythme = inp.checked;
+    else if (f === "name" || f === "job") { inp.value = inp.value.trim(); patch[f] = inp.value; }
+    else return;
+    setRMsg("");
+    db.doc("members/" + inp.dataset.id).update(patch).catch(function () {
+      setRMsg("La modification n'a pas pu être enregistrée. Réessaie dans un instant.");
+      fillRoster();
+    });
+  });
+  $("#members-body").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cell")) e.target.blur();
+  });
+  $("#members-body").addEventListener("click", function (e) {
+    var del = e.target.closest(".mb-del");
+    if (!del || !db || !canWrite) return;
+    if (!del.classList.contains("armed")) {
+      del.classList.add("armed");
+      del.textContent = "Sûr ?";
+      setTimeout(function () { if (del.isConnected) { del.classList.remove("armed"); del.textContent = "✕"; } }, 3000);
+      return;
+    }
+    db.doc("members/" + del.dataset.id).delete().catch(function () { setRMsg("La suppression a échoué. Réessaie dans un instant."); });
+  });
+  $("#members-body").addEventListener("focusout", function () {
+    if (rDirty) { rDirty = false; setTimeout(renderRoster, 0); }
+  });
 
   /* ---------- contrats ---------- */
   var contracts = [];
@@ -1817,6 +2306,7 @@
 
   /* ---------- data ---------- */
   showView();
+  intro();
   renderTreasury();
 
   /* Quand une nouvelle semaine commence, la vue qui suivait la semaine en cours passe à la nouvelle. */
@@ -1848,6 +2338,8 @@
         $("#orders-body").innerHTML = '<tr><td class="empty" colspan="11">Les commandes ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
         $("#form-panel").hidden = true;
         $("#c-form-panel").hidden = true;
+        $("#mem-add").hidden = true;
+        $("#members-body").innerHTML = '<tr><td class="empty" colspan="4">Les membres ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
         $("#contracts-body").innerHTML = '<tr><td class="empty" colspan="10">Les contrats ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
         return;
       }
@@ -1906,6 +2398,18 @@
         }, function () {
           cLoaded = true;
           $("#contracts-body").innerHTML = '<tr><td class="empty" colspan="10">Impossible de charger les contrats pour le moment.</td></tr>';
+        });
+        db.collection("members").orderBy("order", "asc").onSnapshot(function (snap) {
+          roster = snap.docs.map(function (d) {
+            var o = Object.assign({}, d.data());
+            o.id = d.id;
+            return o;
+          });
+          if (!snap.metadata.fromCache || snap.docs.length) rLoaded = true;
+          renderRoster();
+        }, function () {
+          rLoaded = true;
+          $("#members-body").innerHTML = '<tr><td class="empty" colspan="4">Impossible de charger les membres pour le moment.</td></tr>';
         });
       });
     });
