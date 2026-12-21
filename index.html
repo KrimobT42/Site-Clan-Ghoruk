@@ -483,10 +483,50 @@
     .tab { flex: none; padding: 9px 11px 21px; font-size: 0.68rem; }
     .tab[aria-selected="true"] { padding-bottom: 28px; }
   }
+
+  /* plume posée sur la table, à droite du livre : longue, presque verticale, glissée sous le bord du livre */
+  .quill { display: none; }
+  @media (min-width: 1300px) {
+    .quill {
+      --L: min(82vh, 1050px); --W: calc(var(--L) * 1.125);
+      display: block; position: fixed; z-index: 0; pointer-events: none; height: auto; width: var(--W);
+      right: calc(max(14px + var(--L) * 0.26, (100vw - var(--P)) / 4) - var(--W) / 2); top: calc(50% - var(--W) * 0.2308);
+      transform: rotate(-76deg);
+      filter: drop-shadow(10px 14px 9px rgba(0,0,0,0.6));
+    }
+  }
 </style>
 <style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
+<svg class="quill" viewBox="0 0 260 120" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="qv" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#a67c47"/><stop offset="0.42" stop-color="#cfa768"/><stop offset="0.8" stop-color="#ecd58a"/><stop offset="1" stop-color="#f6e9b0"/></linearGradient>
+    <linearGradient id="qd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a4520" stop-opacity="0.5"/><stop offset="0.5" stop-color="#6a4520" stop-opacity="0"/><stop offset="1" stop-color="#fff2c0" stop-opacity="0.22"/></linearGradient>
+    <linearGradient id="qb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6a28"/><stop offset="0.28" stop-color="#f4dc92"/><stop offset="0.55" stop-color="#d4ae58"/><stop offset="1" stop-color="#6a4e1e"/></linearGradient>
+    <linearGradient id="qs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0f1"/><stop offset="0.45" stop-color="#a9afb4"/><stop offset="1" stop-color="#4d5358"/></linearGradient>
+  </defs>
+  <path d="M111.2 75.9L134.9 71.8L135.5 75L112.2 80.9Z" fill="#ecdcae" stroke="#a8824a" stroke-width="0.5"/>
+  <g transform="translate(10 100) rotate(-12)">
+    <path d="M0 0L26 -3.6Q32 -4.2 34 -3.2L34 3.2Q32 4.2 26 3.6Z" fill="url(#qs)" stroke="#2a2f33" stroke-width="0.5"/>
+    <path d="M1.5 0L22 0" stroke="#22262a" stroke-width="0.7"/><circle cx="22.5" cy="0" r="1.2" fill="#22262a"/>
+    <rect x="33" y="-4.8" width="3.4" height="9.6" rx="1" fill="#6a4e1e"/>
+    <rect x="36" y="-4.4" width="27" height="8.8" rx="1.6" fill="url(#qb)" stroke="#5a4218" stroke-width="0.5"/>
+    <path d="M44 -4.4L44 4.4M55 -4.4L55 4.4" stroke="#6a4e1e" stroke-width="0.8" opacity="0.7"/>
+    <rect x="62.6" y="-4.8" width="3.4" height="9.6" rx="1" fill="#6a4e1e"/>
+    <path d="M66 -2.6L88 -2L88 2L66 2.6Z" fill="url(#qb)" stroke="#5a4218" stroke-width="0.5"/>
+    <path d="M70 -2.5L70 2.5M80 -2.2L80 2.2" stroke="#6a4e1e" stroke-width="0.8" opacity="0.7"/>
+    <path d="M88 -2Q90 -6.4 94 -5.6Q97 -4.8 96 0Q97 4.8 94 5.6Q90 6.4 88 2Z" fill="url(#qb)" stroke="#5a4218" stroke-width="0.5"/>
+    <ellipse cx="93" cy="0" rx="1.7" ry="2.6" fill="none" stroke="#5a4218" stroke-width="0.7"/>
+    <path d="M96 -3.4L105 -3L105 3L96 3.4Z" fill="#8a6a28" stroke="#5a4218" stroke-width="0.5"/>
+  </g>
+  <path d="M133 72.2C140 66 146 58 153.6 54.1S172 47 182.5 46S202 44 212.9 44.6S232 44 238.8 46.2Q247 46 252.5 48.4Q250 56 241.9 60.9S227 72 220.8 81.7S204 96 193.1 95.9S170 98 162.5 96.2S148 92 141.5 85S136 80 134 76.5Z" fill="url(#qv)" stroke="#8a6535" stroke-width="0.9"/>
+  <path d="M133 72.2C140 66 146 58 153.6 54.1S172 47 182.5 46S202 44 212.9 44.6S232 44 238.8 46.2Q247 46 252.5 48.4Q250 56 241.9 60.9S227 72 220.8 81.7S204 96 193.1 95.9S170 98 162.5 96.2S148 92 141.5 85S136 80 134 76.5Z" fill="url(#qd)"/>
+  <path d="M172 52.9L168 51.3M182 50.7L178 48.5M192 48.7L188 46.9M202 47.6L198 46.5M212 46.5L208 46.0M222 46.7L218 46.1M232 47.1L228 46.7" stroke="#6a4520" stroke-width="1.4" opacity="0.6" fill="none" stroke-linecap="round"/>
+  <path d="M138 66.5Q147.0 78.25 150 92M150 63.2Q159.5 77.6 163 94M162 60.4Q172.0 76.7 176 95M174 57.8Q184.0 73.9 188 92M186 55.4Q196.0 70.2 200 87M198 53Q208.0 64.5 212 78M210 50.6Q219.5 59.3 223 70M222 49.2Q230.0 54.6 232 62M234 48.4Q240.0 51.7 240 57" stroke="#8a6230" stroke-width="0.8" opacity="0.62" fill="none" stroke-linecap="round"/>
+  <path d="M133 74C142 66 148 60 154 56.6S190 48 213 46S240 47 252.5 48.4" stroke="#4e3216" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M133 73C142 65 148 59 154 55.6S190 47 213 45S240 46 252 47.6" stroke="#a07a44" stroke-width="0.7" fill="none" opacity="0.7"/>
+</svg>
 <div class="wrap">
 <div class="book" id="book">
   <div class="lhalf" id="lhalf"><i class="cn tl"></i><i class="cn bl"></i><div class="leftpage page-face" aria-hidden="true"></div></div>
