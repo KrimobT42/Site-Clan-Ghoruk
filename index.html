@@ -1417,7 +1417,7 @@
       map[e.member] = (map[e.member] || 0) + e.sale;
     });
     return Object.keys(map).map(function (m) {
-      return { member: m, sale: map[m], share: Math.round(map[m] * SHARE_RATE * 100) / 100 };
+      return { member: m, sale: map[m], share: Math.round(map[m] * SHARE_RATE) };
     }).sort(function (a, b) { return b.share - a.share || a.member.localeCompare(b.member, "fr"); });
   }
   function fillShares(list, bodyId, footId, emptyText) {
