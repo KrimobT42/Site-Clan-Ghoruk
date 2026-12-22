@@ -95,11 +95,12 @@
     font-family: var(--font-display); font-size: 0.7rem; font-weight: 600;
     letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft);
   }
-  input[type="text"], input[type="date"], select {
+  input[type="text"], input[type="date"], select, textarea.note-field {
     font: inherit; color: var(--ink); background: #f4ecd2;
     border: 1px solid #a8925c; border-radius: 2px; padding: 9px 10px; width: 100%; min-width: 0;
   }
-  input::placeholder { color: #8a7650; }
+  input::placeholder, textarea::placeholder { color: #8a7650; }
+  textarea.note-field { display: block; resize: vertical; min-height: 3.1em; max-height: 11em; line-height: 1.4; overflow-y: auto; }
   option { background: #f4ecd2; color: var(--ink); }
   input:disabled { opacity: 0.5; }
   input[type="checkbox"] { accent-color: #8a6a2c; width: 16px; height: 16px; }
@@ -153,12 +154,12 @@
   tbody tr.is-cancel td.num { color: var(--ink-soft); text-decoration: line-through; }
   .example-tag { margin-left: 6px; font-size: 0.75rem; color: var(--ink-soft); border: 1px dashed var(--parchment-line); border-radius: 2px; padding: 0 5px; }
   .acts { display: flex; gap: 6px; }
-  input.inl { padding: 5px 8px; background: #f8efce; border: 1px solid #cdb97f; border-radius: 2px; font: inherit; font-size: 0.95rem; color: var(--ink); }
-  input.inl:hover { border-color: #a8925c; }
-  input.inl:focus { background: #fffaf0; border-color: var(--focus); }
+  input.inl, textarea.inl { padding: 5px 8px; background: #f8efce; border: 1px solid #cdb97f; border-radius: 2px; font: inherit; font-size: 0.95rem; color: var(--ink); }
+  input.inl:hover, textarea.inl:hover { border-color: #a8925c; }
+  input.inl:focus, textarea.inl:focus { background: #fffaf0; border-color: var(--focus); }
   input.inl[type="date"] { width: 142px; }
-  input.inl.note-inl { width: 100%; min-width: 170px; }
-  td.note-td { white-space: normal; min-width: 180px; }
+  textarea.inl.note-inl { display: block; width: 100%; min-width: 220px; min-height: 3.1em; max-height: 9.5em; line-height: 1.35; resize: vertical; overflow-y: auto; }
+  td.note-td { white-space: normal; min-width: 240px; max-width: 360px; overflow-wrap: anywhere; }
   select.inl-sel { width: auto; padding: 5px 8px; background: #f8efce; border: 1px solid #cdb97f; border-radius: 2px; font: inherit; font-size: 0.95rem; color: var(--ink); }
   input.inl[type="number"] { width: 72px; }
   .dur { display: flex; align-items: center; gap: 6px; }
@@ -613,7 +614,7 @@
         </div>
         <div class="field">
           <label for="f-note">Note</label>
-          <input type="text" id="f-note" placeholder="Note (facultatif)" maxlength="300">
+          <textarea id="f-note" class="note-field" rows="2" placeholder="Note (facultatif)" maxlength="300"></textarea>
         </div>
         <div class="field">
           <button class="btn" type="submit" id="f-submit">Ajouter la commande</button>
@@ -687,7 +688,7 @@
         </div>
         <div class="field">
           <label for="c-note">Note</label>
-          <input type="text" id="c-note" placeholder="Note (facultatif)" maxlength="300">
+          <textarea id="c-note" class="note-field" rows="2" placeholder="Note (facultatif)" maxlength="300"></textarea>
         </div>
         <div class="field">
           <button class="btn" type="submit" id="c-submit">Ajouter un contrat</button>
@@ -1086,9 +1087,25 @@
   function setTabs(v) {
     VIEWS.forEach(function (n) { $("#tab-" + n).setAttribute("aria-selected", n === v ? "true" : "false"); });
   }
+  function growNotes() {
+    document.querySelectorAll("textarea.note-inl").forEach(function (t) {
+      if (!t.offsetParent) return;
+      t.style.height = "auto";
+      t.style.height = Math.min(t.scrollHeight + 2, 152) + "px";
+    });
+  }
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t && t.tagName === "TEXTAREA" && t.classList.contains("note-inl")) { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 152) + "px"; }
+  });
+  ["#orders-body", "#contracts-body"].forEach(function (s) {
+    var el = $(s);
+    if (el && window.MutationObserver) new MutationObserver(growNotes).observe(el, { childList: true, subtree: true });
+  });
   function setView(v) {
     VIEWS.forEach(function (n) { $("#view-" + n).hidden = n !== v; });
     setTabs(v);
+    growNotes();
   }
   var book = $("#book"), lhalf = $("#lhalf"), folio = $("#folio");
   function clean(root) {
@@ -1337,7 +1354,7 @@
           '<td class="num">' + septimes(Number(o.price) || 0) + "</td>" +
           "<td>" + esc(o.delivery) + "</td>" +
           "<td>" + (esc(o.counterpart) || "—") + "</td>" +
-          '<td class="note-td">' + (canWrite ? '<input type="text" class="inl note-inl" maxlength="300" placeholder="—" data-id="' + esc(o.id) + '" data-f="note" value="' + esc(o.note || "") + '" aria-label="Note : ' + esc(o.product) + '">' : (esc(o.note) || "—")) + "</td>" + acts + "</tr>";
+          '<td class="note-td">' + (canWrite ? '<textarea class="inl note-inl" rows="2" maxlength="300" placeholder="—" data-id="' + esc(o.id) + '" data-f="note" aria-label="Note : ' + esc(o.product) + '">' + esc(o.note || "") + '</textarea>' : (esc(o.note) || "—")) + "</td>" + acts + "</tr>";
       }).join("");
     }
     $("#clear-examples").hidden = !canWrite || !orders.some(function (o) { return o.example; });
@@ -2050,7 +2067,7 @@
         "<td>" + (canWrite ? '<input type="date" class="inl" data-id="' + esc(o.id) + '" data-f="signDate" value="' + esc(o.signDate || "") + '" aria-label="Date de signature : ' + esc(o.member) + '">' : fmtDate(o.signDate)) + "</td>" +
         '<td class="num">' + septimes(Number(o.price) || 0) + "</td>" +
         "<td>" + (esc(o.responsables) || "—") + "</td>" +
-        '<td class="note-td">' + (canWrite ? '<input type="text" class="inl note-inl" maxlength="300" placeholder="—" data-id="' + esc(o.id) + '" data-f="note" value="' + esc(o.note || "") + '" aria-label="Note : contrat de ' + esc(o.member) + '">' : (esc(o.note) || "—")) + "</td>" + acts + "</tr>";
+        '<td class="note-td">' + (canWrite ? '<textarea class="inl note-inl" rows="2" maxlength="300" placeholder="—" data-id="' + esc(o.id) + '" data-f="note" aria-label="Note : contrat de ' + esc(o.member) + '">' + esc(o.note || "") + '</textarea>' : (esc(o.note) || "—")) + "</td>" + acts + "</tr>";
     }).join("");
   }
 
@@ -2081,7 +2098,7 @@
       });
       return;
     }
-    var inl = e.target.closest("input.inl");
+    var inl = e.target.closest("input.inl, textarea.inl");
     if (inl && db && canWrite) {
       var patch0 = {};
       if (inl.dataset.f === "durationDays") {
@@ -2116,7 +2133,7 @@
     });
   });
   $("#contracts-body").addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("inl")) e.target.blur();
+    if (e.key === "Enter" && !e.shiftKey && e.target.classList && e.target.classList.contains("inl")) e.target.blur();
   });
   $("#contracts-body").addEventListener("focusout", function () {
     if (cDirty) { cDirty = false; setTimeout(renderContracts, 0); }
@@ -2161,7 +2178,7 @@
   });
 
   $("#orders-body").addEventListener("change", function (e) {
-    var inl = e.target.closest("input.inl");
+    var inl = e.target.closest("input.inl, textarea.inl");
     if (inl && db && canWrite) {
       var patch0 = {};
       patch0[inl.dataset.f] = inl.value.trim();
@@ -2186,7 +2203,7 @@
   });
 
   $("#orders-body").addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("inl")) e.target.blur();
+    if (e.key === "Enter" && !e.shiftKey && e.target.classList && e.target.classList.contains("inl")) e.target.blur();
   });
   $("#orders-body").addEventListener("focusout", function () {
     if (ordersDirty) { ordersDirty = false; setTimeout(renderOrders, 0); }
