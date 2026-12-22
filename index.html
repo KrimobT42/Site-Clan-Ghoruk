@@ -20,7 +20,7 @@
     --buy-bg: #b9d0de; --buy-fg: #1b3f58;
     --cancel-bg: #e2aaa0; --cancel-fg: #6a1a13;
     --pos: #2c5a20; --neg: #8c2a22;
-    --c-rev: #2f6b4f; --c-dep: #a2501f; --grid: #bba77a;
+    --c-rev: #2f6b4f; --c-dep: #a2501f; --c-gain: #b8892b; --grid: #bba77a;
     --focus: #2a6f96;
     --font-body: "EB Garamond", Garamond, "Times New Roman", serif;
     --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
@@ -188,9 +188,11 @@
   .legend .sw { display: inline-block; width: 13px; height: 13px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(42,32,21,0.45); }
   .sw.rev { background: var(--c-rev); }
   .sw.dep { background: var(--c-dep); }
+  .sw.gain { background: var(--c-gain); }
   .chart-scroll { overflow-x: auto; }
   .chart-scroll svg { display: block; height: auto; margin: 0 auto; }
   .chart-scroll .bar-rev { fill: var(--c-rev); stroke: rgba(42,32,21,0.5); stroke-width: 1; }
+  .chart-scroll .bar-gain { fill: var(--c-gain); stroke: rgba(42,32,21,0.5); stroke-width: 1; }
   .chart-scroll .bar-dep { fill: var(--c-dep); stroke: rgba(42,32,21,0.5); stroke-width: 1; }
   .chart-scroll .gridline { stroke: var(--grid); stroke-width: 1; stroke-dasharray: 3 4; }
   .chart-scroll .axis-t { fill: var(--ink-soft); font: 13px var(--font-body); }
@@ -241,6 +243,9 @@
   .cat-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
   #stock-grid .cat.is-closed .panel-head { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
   @media (prefers-reduced-motion: reduce) { .cat-toggle .chev { transition: none; } }
+  #t-orders td.ck, #t-orders th.ck-h { text-align: center; }
+  #t-orders td.ck input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
+  #t-orders td.ck input[type="checkbox"]:disabled { cursor: default; opacity: 0.6; }
   .t-members th.ck, .t-members td.ck { text-align: center; white-space: normal; width: 1%; min-width: 130px; }
   .t-members td.ck input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; }
   .t-members td.ck input[type="checkbox"]:disabled { cursor: default; opacity: 0.6; }
@@ -593,6 +598,10 @@
           <input type="text" id="f-price" inputmode="decimal" placeholder="0" required>
         </div>
         <div class="field">
+          <span class="lbl">Inventaire</span>
+          <label class="check" for="f-inventaire"><input type="checkbox" id="f-inventaire"> Sans gain (0 %)</label>
+        </div>
+        <div class="field">
           <label for="f-state">État</label>
           <select id="f-state"><option>En cours</option><option>Livrée</option><option>Annulé</option></select>
         </div>
@@ -636,9 +645,9 @@
         <table id="t-orders">
           <thead><tr>
             <th>Membre</th><th>Produit</th><th>État</th><th>Achat/Vente</th><th>Commande</th><th>Date de livraison</th>
-            <th class="num">Prix</th><th>Livraison</th><th>Acheteur / Vendeur</th><th>Note</th><th id="th-actions"></th>
+            <th class="num">Prix</th><th class="ck-h">Inventaire</th><th>Livraison</th><th>Acheteur / Vendeur</th><th>Note</th><th id="th-actions"></th>
           </tr></thead>
-          <tbody id="orders-body"><tr><td class="empty" colspan="11">Chargement des commandes…</td></tr></tbody>
+          <tbody id="orders-body"><tr><td class="empty" colspan="12">Chargement des commandes…</td></tr></tbody>
         </table>
       </div>
       <p class="msg info" id="load-msg" role="status" aria-live="polite"></p>
@@ -750,6 +759,7 @@
       <div class="legend">
         <span><i class="sw rev"></i>Revenu (ventes et contrats)</span>
         <span><i class="sw dep"></i>Dépense (achats)</span>
+        <span><i class="sw gain"></i>Gain du membre (30 % de ses ventes)</span>
         <span>En Septimes, par membre</span>
       </div>
       <div class="chart-scroll" id="chart"></div>
@@ -757,13 +767,13 @@
       <div class="scroll">
         <table id="t-tres">
           <thead><tr>
-            <th>Membre</th><th class="num">Revenu (ventes et contrats)</th><th class="num">Dépense (achats)</th><th class="num">Solde</th><th class="num">Opérations</th><th></th>
+            <th>Membre</th><th class="num">Revenu (ventes et contrats)</th><th class="num">Dépense (achats)</th><th class="num">Gain du membre (30 %)</th><th class="num">Solde</th><th class="num">Opérations</th><th></th>
           </tr></thead>
           <tbody id="tres-body"></tbody>
           <tfoot id="tres-foot"></tfoot>
         </table>
       </div>
-      <p class="note">Une vente va dans Revenu, un achat va dans Dépense. Un contrat simple ajoute sa rémunération une seule fois au Revenu, dans la semaine de sa signature (ou de sa remise s'il n'est pas encore signé). Un contrat longue durée l'ajoute chaque semaine : le jour de départ, puis tous les 7 jours, pendant la durée choisie, ou sans fin si elle est indéterminée. Les commandes et contrats annulés ne sont pas comptés.</p>
+      <p class="note">Une vente va dans Revenu, un achat va dans Dépense. Le gain du membre (30 % de ses ventes) est déduit du Solde. Un contrat simple ajoute sa rémunération une seule fois au Revenu, dans la semaine de sa signature (ou de sa remise s'il n'est pas encore signé). Un contrat longue durée l'ajoute chaque semaine : le jour de départ, puis tous les 7 jours, pendant la durée choisie, ou sans fin si elle est indéterminée. Les commandes et contrats annulés ne sont pas comptés.</p>
     </div>
 
     <div class="panel" id="shares-panel">
@@ -784,7 +794,7 @@
           <tfoot id="shares-prev-foot"></tfoot>
         </table>
       </div>
-      <p class="note">Chaque membre touche 30 % de ses ventes passées dans Commandes. Les achats, les contrats et les ventes annulées ne comptent pas. La case « Compter seulement… » s'applique aussi ici. Ce cadre suit toujours la vraie semaine : le lundi, les parts de « Cette semaine » passent dans « Semaine précédente » et la semaine repart de zéro.</p>
+      <p class="note">Chaque membre touche 30 % de ses ventes passées dans Commandes. Les achats, les contrats, les ventes annulées et les commandes cochées « Inventaire » ne comptent pas. La case « Compter seulement… » s'applique aussi ici. Ce cadre suit toujours la vraie semaine : le lundi, les parts de « Cette semaine » passent dans « Semaine précédente » et la semaine repart de zéro.</p>
     </div>
 
     <div class="panel">
@@ -792,7 +802,7 @@
       <div class="scroll">
         <table id="t-weeks">
           <thead><tr>
-            <th>Semaine</th><th class="num">Revenu (ventes et contrats)</th><th class="num">Dépense (achats)</th><th class="num">Solde</th><th class="num">Opérations</th><th></th>
+            <th>Semaine</th><th class="num">Revenu (ventes et contrats)</th><th class="num">Dépense (achats)</th><th class="num">Gains versés (30 %)</th><th class="num">Solde</th><th class="num">Opérations</th><th></th>
           </tr></thead>
           <tbody id="weeks-body"></tbody>
           <tfoot id="weeks-foot"></tfoot>
@@ -1273,6 +1283,7 @@
       orderDate: $("#f-order-date").value || today(),
       deliveredDate: $("#f-del-date").value || (state === "Livrée" ? today() : ""),
       note: $("#f-note").value.trim(),
+      inventaire: $("#f-inventaire").checked,
       delivery: $("#f-delivery").value,
       counterpart: $("#f-counterpart").value.trim(),
       createdAt: Date.now()
@@ -1286,6 +1297,7 @@
       $("#f-price").value = "";
       $("#f-counterpart").value = "";
       $("#f-note").value = "";
+      $("#f-inventaire").checked = false;
       $("#f-product").focus();
     }).catch(function (err) {
       setFormMsg(err && err.code === "quota_exceeded"
@@ -1352,6 +1364,7 @@
           "<td>" + fmtDate(o.orderDate) + "</td>" +
           "<td>" + (canWrite ? '<input type="date" class="inl" data-id="' + esc(o.id) + '" data-f="deliveredDate" value="' + esc(o.deliveredDate || "") + '" aria-label="Date de livraison : ' + esc(o.product) + '">' : fmtDate(o.deliveredDate)) + "</td>" +
           '<td class="num">' + septimes(Number(o.price) || 0) + "</td>" +
+          '<td class="ck"><input type="checkbox" class="inv-ck" data-id="' + esc(o.id) + '" data-f="inventaire" aria-label="Inventaire : ' + esc(o.product) + ' (0 % de gain)"' + (o.inventaire ? " checked" : "") + (canWrite ? "" : " disabled") + "></td>" +
           "<td>" + esc(o.delivery) + "</td>" +
           "<td>" + (esc(o.counterpart) || "—") + "</td>" +
           '<td class="note-td">' + (canWrite ? '<textarea class="inl note-inl" rows="2" maxlength="300" placeholder="—" data-id="' + esc(o.id) + '" data-f="note" aria-label="Note : ' + esc(o.product) + '">' + esc(o.note || "") + '</textarea>' : (esc(o.note) || "—")) + "</td>" + acts + "</tr>";
@@ -1371,7 +1384,7 @@
       var w = weekStartOf(o.orderDate);
       if (!w) return;
       var p = Number(o.price) || 0;
-      out.push({ member: o.member, week: w, rev: o.kind === "Vente" ? p : 0, dep: o.kind === "Vente" ? 0 : p, sale: o.kind === "Vente" ? p : 0 });
+      out.push({ member: o.member, week: w, rev: o.kind === "Vente" ? p : 0, dep: o.kind === "Vente" ? 0 : p, sale: o.kind === "Vente" && !o.inventaire ? p : 0 });
     });
     (contracts || []).forEach(function (c) {
       if (c.state === "Annulé") return;
@@ -1394,6 +1407,22 @@
     return out;
   }
 
+  /* Gains des membres : SHARE_RATE de leurs ventes, arrondi par membre et par semaine, déduit du solde */
+  function memberGain(sale) { return Math.round(sale * SHARE_RATE); }
+  function gainsByWeek(entries) {
+    var m = {}, out = {};
+    entries.forEach(function (e) {
+      if (!(e.sale > 0)) return;
+      var k = e.week + "|" + e.member;
+      m[k] = (m[k] || 0) + e.sale;
+    });
+    Object.keys(m).forEach(function (k) {
+      var w = k.split("|")[0];
+      out[w] = (out[w] || 0) + memberGain(m[k]);
+    });
+    return out;
+  }
+
   /* Cumul de toutes les semaines */
   function renderTreasure() {
     var all = treasuryEntries(), rev = 0, dep = 0, wrev = 0, wdep = 0;
@@ -1401,11 +1430,14 @@
       rev += e.rev; dep += e.dep;
       if (e.week === curWeek) { wrev += e.rev; wdep += e.dep; }
     });
-    var bal = rev - dep;
+    var gw = gainsByWeek(all), gall = 0;
+    Object.keys(gw).forEach(function (k) { gall += gw[k]; });
+    var bal = rev - dep - gall;
     $("#treasure-since").textContent = "Gains et dépenses : semaine " + weekLabel(curWeek) + ". Trésor : cumul de toutes les semaines.";
     $("#treasure-totals").innerHTML =
       '<div class="total"><div class="k">Gains de la semaine</div><div class="v">' + septimes(wrev) + "</div></div>" +
       '<div class="total"><div class="k">Dépenses de la semaine</div><div class="v">' + septimes(wdep) + "</div></div>" +
+      '<div class="total"><div class="k">Gains versés aux membres (cumul)</div><div class="v">' + septimes(gall) + "</div></div>" +
       '<div class="total big"><div class="k">Trésor total</div><div class="v ' + (bal < 0 ? "neg" : "pos") + '">' + signed(bal) + "</div></div>";
   }
 
@@ -1458,14 +1490,16 @@
       var r = map[e.member] || (map[e.member] = { member: e.member, rev: 0, dep: 0, n: 0, sale: 0 });
       r.rev += e.rev; r.dep += e.dep; r.n += 1; r.sale += e.sale || 0;
     });
+    Object.keys(map).forEach(function (k) { map[k].gain = memberGain(map[k].sale); });
     var rows = Object.keys(map).map(function (k) { return map[k]; })
       .sort(function (a, b) { return b.rev - a.rev || a.member.localeCompare(b.member, "fr"); });
-    var rev = 0, dep = 0, n = 0;
-    rows.forEach(function (r) { rev += r.rev; dep += r.dep; n += r.n; });
-    var bal = rev - dep;
+    var rev = 0, dep = 0, n = 0, gain = 0;
+    rows.forEach(function (r) { rev += r.rev; dep += r.dep; n += r.n; gain += r.gain; });
+    var bal = rev - dep - gain;
     $("#totals").innerHTML =
       '<div class="total"><div class="k">Revenus (ventes et contrats)</div><div class="v">' + septimes(rev) + "</div></div>" +
       '<div class="total"><div class="k">Dépenses (achats)</div><div class="v">' + septimes(dep) + "</div></div>" +
+      '<div class="total"><div class="k">Gains versés aux membres (30 %)</div><div class="v">' + septimes(gain) + "</div></div>" +
       '<div class="total"><div class="k">Solde</div><div class="v ' + (bal < 0 ? "neg" : "pos") + '">' + signed(bal) + "</div></div>";
     renderTreasure();
     renderChart(rows);
@@ -1474,16 +1508,17 @@
     var body = $("#tres-body");
     if (!loaded) { body.innerHTML = ""; $("#tres-foot").innerHTML = ""; return; }
     if (!rows.length) {
-      body.innerHTML = '<tr><td class="empty" colspan="6">' +
+      body.innerHTML = '<tr><td class="empty" colspan="7">' +
         ((orders.length || contracts.length) ? (onlyDelivered ? "Rien de livré ou signé cette semaine." : "Rien n'est compté cette semaine.") : "Les totaux apparaîtront ici dès la première commande ou le premier contrat.") + "</td></tr>";
       $("#tres-foot").innerHTML = "";
       return;
     }
     body.innerHTML = rows.map(function (r) {
-      var b = r.rev - r.dep;
+      var b = r.rev - r.dep - r.gain;
       return "<tr><td>" + esc(r.member) + "</td>" +
         '<td class="num">' + septimes(r.rev) + "</td>" +
         '<td class="num">' + septimes(r.dep) + "</td>" +
+        '<td class="num">' + septimes(r.gain) + "</td>" +
         '<td class="num ' + (b < 0 ? "neg" : "pos") + '">' + signed(b) + "</td>" +
         '<td class="num">' + r.n + "</td>" +
         '<td><button class="btn ghost small" data-act="show-member" data-member="' + esc(r.member) + '">Voir les commandes</button></td></tr>';
@@ -1491,6 +1526,7 @@
     $("#tres-foot").innerHTML = "<tr><td>Total</td>" +
       '<td class="num">' + septimes(rev) + "</td>" +
       '<td class="num">' + septimes(dep) + "</td>" +
+      '<td class="num">' + septimes(gain) + "</td>" +
       '<td class="num ' + (bal < 0 ? "neg" : "pos") + '">' + signed(bal) + "</td>" +
       '<td class="num">' + n + "</td><td></td></tr>";
   }
@@ -1505,16 +1541,16 @@
     var data = rows.slice().sort(function (a, b) {
       return (b.rev + b.dep) - (a.rev + a.dep) || a.member.localeCompare(b.member, "fr");
     });
-    var n = data.length, gw = 130, bw = 44, padL = 58, padR = 14, padT = 26, ph = 220, padB = 44;
+    var n = data.length, gw = 140, bw = 34, padL = 58, padR = 14, padT = 26, ph = 220, padB = 44;
     var W = padL + padR + n * gw, H = padT + ph + padB;
     var maxV = 0;
-    data.forEach(function (r) { maxV = Math.max(maxV, r.rev, r.dep); });
+    data.forEach(function (r) { maxV = Math.max(maxV, r.rev, r.dep, r.gain); });
     if (maxV <= 0) maxV = 1;
     var rough = maxV / 4, p = Math.pow(10, Math.floor(Math.log10(rough))), f = rough / p;
     var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
     var cnt = Math.ceil(maxV / step - 1e-9), topV = step * cnt;
     function y(v) { return padT + ph - (v / topV) * ph; }
-    var s = '<svg role="img" aria-label="Revenus et dépenses de chaque membre pour la semaine ' + esc(weekLabel(selWeek)) +
+    var s = '<svg role="img" aria-label="Revenus, dépenses et gain de chaque membre pour la semaine ' + esc(weekLabel(selWeek)) +
       '" viewBox="0 0 ' + W + " " + H + '" style="width:100%;min-width:' + W + "px;max-width:" + Math.max(W, 760) + 'px">';
     for (var i = 0; i <= cnt; i++) {
       var v = i * step;
@@ -1523,7 +1559,7 @@
     }
     data.forEach(function (r, k) {
       var cx = padL + k * gw + gw / 2;
-      [[r.rev, "bar-rev", cx - bw - 2], [r.dep, "bar-dep", cx + 2]].forEach(function (b) {
+      [[r.rev, "bar-rev", cx - bw * 1.5 - 3], [r.dep, "bar-dep", cx - bw / 2], [r.gain, "bar-gain", cx + bw / 2 + 3]].forEach(function (b) {
         if (b[0] <= 0) return;
         var h = (b[0] / topV) * ph;
         s += '<rect class="' + b[1] + '" x="' + b[2] + '" y="' + y(b[0]) + '" width="' + bw + '" height="' + h + '" rx="3"/>' +
@@ -1541,27 +1577,31 @@
     if (!loaded) { body.innerHTML = ""; foot.innerHTML = ""; return; }
     var map = {};
     treasuryEntries().forEach(function (e) {
-      var r = map[e.week] || (map[e.week] = { week: e.week, rev: 0, dep: 0, n: 0 });
+      var r = map[e.week] || (map[e.week] = { week: e.week, rev: 0, dep: 0, n: 0, gain: 0 });
       r.rev += e.rev; r.dep += e.dep; r.n += 1;
     });
-    if (!map[curWeek]) map[curWeek] = { week: curWeek, rev: 0, dep: 0, n: 0 };
+    var gw = gainsByWeek(treasuryEntries());
+    Object.keys(map).forEach(function (k) { map[k].gain = gw[k] || 0; });
+    if (!map[curWeek]) map[curWeek] = { week: curWeek, rev: 0, dep: 0, n: 0, gain: 0 };
     var rows = Object.keys(map).sort().reverse().map(function (k) { return map[k]; });
-    var rev = 0, dep = 0, n = 0;
+    var rev = 0, dep = 0, n = 0, gtot = 0;
     body.innerHTML = rows.map(function (r) {
-      rev += r.rev; dep += r.dep; n += r.n;
-      var b = r.rev - r.dep;
+      rev += r.rev; dep += r.dep; n += r.n; gtot += r.gain;
+      var b = r.rev - r.dep - r.gain;
       return '<tr class="' + (r.week === selWeek ? "is-sel" : "") + '"><td>' + esc(weekLabel(r.week)) +
         (r.week === curWeek ? '<span class="tag">en cours</span>' : "") + "</td>" +
         '<td class="num">' + septimes(r.rev) + "</td>" +
         '<td class="num">' + septimes(r.dep) + "</td>" +
+        '<td class="num">' + septimes(r.gain) + "</td>" +
         '<td class="num ' + (b < 0 ? "neg" : "pos") + '">' + signed(b) + "</td>" +
         '<td class="num">' + r.n + "</td>" +
         '<td><button class="btn ghost small" data-week="' + esc(r.week) + '">Voir</button></td></tr>';
     }).join("");
-    var bal = rev - dep;
+    var bal = rev - dep - gtot;
     foot.innerHTML = "<tr><td>Total</td>" +
       '<td class="num">' + septimes(rev) + "</td>" +
       '<td class="num">' + septimes(dep) + "</td>" +
+      '<td class="num">' + septimes(gtot) + "</td>" +
       '<td class="num ' + (bal < 0 ? "neg" : "pos") + '">' + signed(bal) + "</td>" +
       '<td class="num">' + n + "</td><td></td></tr>";
   }
@@ -2178,6 +2218,15 @@
   });
 
   $("#orders-body").addEventListener("change", function (e) {
+    var ick = e.target.closest("input.inv-ck");
+    if (ick) {
+      if (!db || !canWrite) return;
+      db.doc("orders/" + ick.dataset.id).update({ inventaire: ick.checked }).catch(function () {
+        $("#load-msg").textContent = "La modification a échoué. Réessaie dans un instant.";
+        renderOrders();
+      });
+      return;
+    }
     var inl = e.target.closest("input.inl, textarea.inl");
     if (inl && db && canWrite) {
       var patch0 = {};
@@ -2409,7 +2458,7 @@
       if (!db) {
         clearTimeout(timer);
         loaded = true;
-        $("#orders-body").innerHTML = '<tr><td class="empty" colspan="11">Les commandes ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
+        $("#orders-body").innerHTML = '<tr><td class="empty" colspan="12">Les commandes ne sont pas disponibles ici. Ouvre la page connecté à ton compte Claude.</td></tr>';
         $("#form-panel").hidden = true;
         $("#c-form-panel").hidden = true;
         $("#mem-add").hidden = true;
@@ -2457,7 +2506,7 @@
         }, function () {
           clearTimeout(timer);
           loaded = true;
-          $("#orders-body").innerHTML = '<tr><td class="empty" colspan="11">Impossible de charger les commandes pour le moment.</td></tr>';
+          $("#orders-body").innerHTML = '<tr><td class="empty" colspan="12">Impossible de charger les commandes pour le moment.</td></tr>';
         });
         db.collection("contracts").orderBy("createdAt", "desc").onSnapshot(function (snap) {
           contracts = snap.docs.map(function (d) {
@@ -2489,7 +2538,7 @@
     });
   }
   if (window.claude && claude.use) start();
-  else $("#orders-body").innerHTML = '<tr><td class="empty" colspan="11">Les commandes ne sont pas disponibles ici.</td></tr>';
+  else $("#orders-body").innerHTML = '<tr><td class="empty" colspan="12">Les commandes ne sont pas disponibles ici.</td></tr>';
 })();
 </script>
 </body>
